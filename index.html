@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#fffaf4">
+  <title>SwiftBuy — Shop Fast, Save More</title>
+  <link rel="preconnect" href="https://images.unsplash.com">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header class="site-header">
+    <nav class="nav-main page-width" aria-label="Main navigation">
+      <a class="logo" href="#" aria-label="SwiftBuy home"><span class="logo-mark">↯</span>SwiftBuy</a>
+      <label class="search">
+        <span aria-hidden="true">⌕</span>
+        <input id="searchInput" type="search" placeholder="Search headphones, sneakers, serum..." aria-label="Search products">
+      </label>
+      <div class="nav-actions">
+        <button class="action-button" onclick="showWishlist()"><span aria-hidden="true">♡</span> Wishlist <span id="wishCount">(0)</span></button>
+        <button class="bag-button" onclick="openCart()"><span aria-hidden="true">▣</span> Bag <span class="bag-count" id="cartCount">0</span></button>
+        <button class="account-button" onclick="showAuth()" aria-label="Account">♙</button>
+      </div>
+    </nav>
+    <nav class="category-nav page-width" aria-label="Shop by category">
+      <button class="category-link active" data-category="" onclick="setCategory('')">All</button>
+      <button class="category-link" data-category="Electronics" onclick="setCategory('Electronics')">Electronics</button>
+      <button class="category-link" data-category="Fashion" onclick="setCategory('Fashion')">Fashion</button>
+      <button class="category-link" data-category="Home" onclick="setCategory('Home')">Home</button>
+      <button class="category-link" data-category="Beauty" onclick="setCategory('Beauty')">Beauty</button>
+      <button class="category-link" data-category="Sports" onclick="setCategory('Sports')">Sports</button>
+    </nav>
+  </header>
+
+  <main class="page-width">
+    <section class="hero" aria-labelledby="heroTitle">
+      <div class="hero-copy">
+        <span class="sale-tag">✧ SPRING SALE · ENDS SUNDAY</span>
+        <h1 id="heroTitle">Everything you love,<br>delivered <span>fast.</span></h1>
+        <p>Top-rated tech, fashion and home picks with free shipping<br class="desktop-break"> over $75 and easy 30-day returns.</p>
+        <div class="hero-actions">
+          <button class="shop-sale" onclick="document.getElementById('shop').scrollIntoView({behavior:'smooth'})">Shop the sale <span aria-hidden="true">→</span></button>
+          <span class="promo-pill">Code: <b>SWIFT10</b> · 10% off</span>
+        </div>
+        <div class="hero-notes"><span>◷ &nbsp;Featured deal ends soon</span><span>♧ &nbsp;Free shipping over $75</span></div>
+      </div>
+      <div class="featured-deal" id="featuredDeal" aria-live="polite"></div>
+    </section>
+
+    <section class="benefits" aria-label="Shopping benefits">
+      <div><span class="benefit-icon delivery">♧</span><b>Fast delivery</b></div>
+      <div><span class="benefit-icon secure">♢</span><b>Secure checkout</b></div>
+      <div><span class="benefit-icon returns">↶</span><b>30-day returns</b></div>
+    </section>
+
+    <section class="shop-section" id="shop">
+      <div class="section-heading">
+        <div><span class="eyebrow">SHOP</span><h2>Find your next favorite</h2><p>Thoughtful picks for everyday life.</p></div>
+      </div>
+      <div class="filters">
+        <label class="price-control"><b>Max price: <span id="priceLabel">$220</span></b><input id="priceFilter" type="range" min="10" max="220" value="220" aria-label="Maximum price"></label>
+        <span id="countLabel" class="count-label" aria-live="polite"></span>
+        <select id="catFilter" aria-label="Category" hidden><option value="">All Categories</option><option>Electronics</option><option>Fashion</option><option>Home</option><option>Beauty</option><option>Sports</option></select>
+        <select id="sortFilter" aria-label="Sort products" hidden><option value="">Featured</option><option value="price-asc">Price: Low to High</option><option value="price-desc">Price: High to Low</option><option value="rating">Top Rated</option></select>
+      </div>
+      <div class="grid" id="grid" aria-live="polite"></div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <a class="logo footer-logo" href="#"><span class="logo-mark">↯</span>SwiftBuy</a>
+    <p>Fast delivery · Easy returns · Secure checkout</p>
+    <button class="footer-account" onclick="showAuth()">Account & sign in</button>
+    <p class="footer-copy">© 2026 SwiftBuy. All rights reserved.</p>
+  </footer>
+
+  <div class="overlay" id="overlay" onclick="closeCart()"></div>
+  <aside class="drawer" id="drawer" aria-label="Shopping bag">
+    <div class="drawer-heading"><h2>Your Bag</h2><button class="icon-close" onclick="closeCart()" aria-label="Close bag">×</button></div>
+    <div id="cartItems"></div>
+    <div class="cart-summary">
+      <input id="promoInput" placeholder="Promo code (try SWIFT10)" aria-label="Promo code">
+      <button class="promo-button" onclick="applyPromo()">Apply code</button>
+      <p>Subtotal <b id="subtotal">$0.00</b></p>
+      <p>Discount <b id="discountLine">-$0.00</b></p>
+      <p>Shipping <b id="shippingLine">$0.00</b></p>
+      <h3>Total <span id="totalLine">$0.00</span></h3>
+      <button class="checkout-button" onclick="checkout()">Continue to checkout <span aria-hidden="true">→</span></button>
+    </div>
+  </aside>
+
+  <div class="modal" id="modal" onclick="if(event.target===this)closeModal()">
+    <div class="modal-box">
+      <div class="modal-heading"><h2 id="modalTitle"></h2><button class="icon-close" onclick="closeModal()" aria-label="Close dialog">×</button></div>
+      <div id="modalBody"></div>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="js/products.js"></script>
+  <script src="js/supabase-config.js"></script>
+  <script src="js/supabase.js"></script>
+  <script src="js/app.js"></script>
+  <script>
+    function showAuth(){
+      document.getElementById('modalTitle').textContent = useSupabase ? (supabaseUser ? 'My Account' : 'Login / Sign Up') : 'Account';
+      document.getElementById('modalBody').innerHTML = !useSupabase
+        ? '<p>Supabase is not connected. Check <b>.env.local</b> and start the app with <code>node server.js</code>.</p>'
+        : supabaseUser
+        ? `<p>Logged in as <b>${escapeHtml(supabaseUser.email)}</b></p>${isStoreAdmin ? '<button class="checkout-button" onclick="showProductAdmin()">Add a product</button>' : '<p class="muted">Product entry is restricted. Add your account to <code>public.store_admins</code> in Supabase to enable it.</p>'}<p><button class="footer-account" onclick="signOut()">Log Out</button></p>`
+        : `<input id="authName" placeholder="Full name (for sign up)"><input id="authEmail" type="email" placeholder="Email"><input id="authPass" type="password" placeholder="Password"><div class="row"><button class="checkout-button" onclick="signIn(document.getElementById('authEmail').value, document.getElementById('authPass').value);closeModal()">Log In</button><button class="checkout-button" onclick="signUp(document.getElementById('authEmail').value, document.getElementById('authPass').value, document.getElementById('authName').value)">Sign Up</button></div>`;
+      document.getElementById('modal').classList.add('show');
+    }
+  </script>
+</body>
+</html>

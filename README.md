@@ -1,2 +1,55 @@
-# SwiftBuy
-An online shop
+# SwiftBuy x Supabase
+
+Responsive storefront with a local product catalogue and optional Supabase-backed products, carts, wishlists, and orders. Product photography in the local catalogue is loaded from Unsplash; catalogue prices and review counts are sample data.
+
+## Structure
+```
+swiftbuy-supabase/
+├── index.html            # Main page / layout
+├── css/style.css         # All styling
+├── js/
+│   ├── products.js       # Demo fallback catalogue (used if Supabase not configured)
+│   ├── supabase-config.js# Loads public Supabase config from the local server
+│   ├── supabase.js       # DB layer: products, cart, wishlist, orders, auth
+│   └── app.js            # Cart, wishlist, filters, checkout logic (Supabase-aware)
+├── server.js             # Local static server and public Supabase config endpoint
+├── sql/
+│   ├── supabase-schema.sql       # Base schema and storefront policies
+│   └── supabase-admin-setup.sql  # Secure product-entry permissions
+├── assets/
+└── README.md
+```
+
+## Setup — 5 minutes
+1. Go to https://supabase.com/dashboard > New Project (free) > note the DB password.
+2. In **SQL Editor**, run `sql/supabase-schema.sql`, then run `sql/supabase-admin-setup.sql`.
+3. Ensure `.env.local` contains `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`. Never put a secret or service_role key in this file.
+4. Start the app with `node server.js` and open `http://127.0.0.1:8000`. The local server reads `.env.local`, exposes only the public URL and publishable key through `/api/config`, and blocks access to dotfiles.
+5. In the storefront, click **Account > Sign Up** and create your admin account. Confirm the email if required.
+6. In the Supabase SQL Editor, run the admin membership statement at the bottom of `sql/supabase-admin-setup.sql`, replacing the example email with your account email. Sign in again; **Account > Add a product** lets approved admins save product details and photo URLs directly to Supabase.
+
+## How it works
+| Before (localStorage) | Now (Supabase / Postgres) |
+|---|---|
+| products in `products.js` | `products` table, fetched with `dbGetProducts()` |
+| cart in localStorage | `cart_items` per user, synced on every change |
+| wishlist in localStorage | `wishlist_items` per user |
+| fake order number | `orders` + `order_items` rows, real order_number |
+| no login | Supabase Auth (email/password), profile auto-created |
+
+Guest checkout still works: orders insert with `user_id = null`. Logged-in users get their cart/wishlist saved across devices.
+
+## RLS notes
+- Products: public read (active only).
+- Product inserts and edits: approved admin accounts only, managed through `store_admins`.
+- Cart/wishlist/profiles: only the owner (`auth.uid() = user_id`).
+- Orders: anyone can insert, users can only read their own.
+- If you get "row-level security" errors, check you ran both SQL files and added your signed-in account to `store_admins`.
+
+## Promo / shipping (same as before)
+- Code `SWIFT10` = 10% off. Free shipping on orders of $75 or more, else $6.99.
+
+## Next steps you can ask for
+- Admin page to add/edit products (with storage image upload)
+- Order history page ("My Orders")
+- Stock decrement on checkout + low-stock alerts
