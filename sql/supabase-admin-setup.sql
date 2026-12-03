@@ -44,5 +44,5 @@ create policy "products admin delete"
   on public.products for delete to authenticated
   using ((select public.is_store_admin()));
 
--- After creating the admin@gmail.com Supabase Auth account, run
+-- After creating the tadiwachirinda2@gmail.com Supabase Auth account, run
 -- sql/grant-admin.sql in the SQL Editor to grant product-entry access.
