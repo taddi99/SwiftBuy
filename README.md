@@ -17,6 +17,7 @@ swiftbuy-supabase/
 ├── sql/
 │   ├── supabase-schema.sql       # Base schema and storefront policies
 │   ├── supabase-admin-setup.sql  # Secure product-entry permissions
+│   ├── grant-admin.sql           # Grants product access to admin@gmail.com
 │   └── supabase-products-seed.sql # Optional Unsplash-photo starter catalog
 ├── vercel.json           # Static Vercel deployment config
 ├── assets/
@@ -29,8 +30,8 @@ swiftbuy-supabase/
 3. Optionally run `sql/supabase-products-seed.sql` to add the starter catalog with Unsplash photos. Product names, prices, and stock are sample values; verify them before selling.
 4. Ensure `.env.local` contains `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`. Never put a secret or service_role key in this file.
 5. Start the app with `node server.js` and open `http://127.0.0.1:8000`. The local server reads `.env.local`, exposes only the public URL and publishable key through `/api/config`, and blocks access to dotfiles.
-6. In the storefront, click **Account > Sign Up** and create your admin account. Confirm the email if required.
-7. In the Supabase SQL Editor, run the admin membership statement at the bottom of `sql/supabase-admin-setup.sql`, replacing the example email with your account email. Sign in again; **Account > Add a product** lets approved admins save product details and photo URLs directly to Supabase.
+6. In the storefront, click **Account > Sign Up** and create the `admin@gmail.com` account. Choose and enter its password in the sign-up form; don't save it in project files. Confirm the email if required.
+7. In the Supabase SQL Editor, run `sql/grant-admin.sql`. Sign in as `admin@gmail.com`; **Account > Add a product** lets you save product details and photo URLs directly to Supabase.
 
 ## Vercel
 Set `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` in the Vercel project's Environment Variables. `api/config.js` serves only these public values to the storefront; `.env.local` is local-only and is not deployed. The optional starter catalog must be run separately in the Supabase SQL Editor.
