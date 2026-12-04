@@ -48,9 +48,9 @@
     </section>
 
     <section class="benefits" aria-label="Shopping benefits">
-      <div><span class="benefit-icon delivery">♧</span><b>Fast delivery</b></div>
-      <div><span class="benefit-icon secure">♢</span><b>Secure checkout</b></div>
-      <div><span class="benefit-icon returns">↶</span><b>30-day returns</b></div>
+      <div><svg class="benefit-icon delivery" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7h11v10H3zM14 11h4l3 3v3h-7z"/><circle cx="7.5" cy="18" r="1.5"/><circle cx="18" cy="18" r="1.5"/><path d="M6 4h7"/></svg><b>Fast delivery</b></div>
+      <div><svg class="benefit-icon secure" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 19 6v5c0 4.5-2.9 8-7 10-4.1-2-7-5.5-7-10V6z"/><path d="m9 12 2 2 4-4"/></svg><b>Secure checkout</b></div>
+      <div><svg class="benefit-icon returns" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2.6 6.4"/><path d="M3 4v7h7"/></svg><b>30-day returns</b></div>
     </section>
 
     <section class="shop-section" id="shop">
@@ -102,13 +102,21 @@
   <script src="js/supabase.js"></script>
   <script src="js/app.js"></script>
   <script>
-    function showAuth(){
+    async function showAuth(){
+      let profile = null;
+      let adminAccess = false;
+      if(useSupabase && supabaseUser){
+        try{
+          [profile, adminAccess] = await Promise.all([dbGetProfile(), dbIsStoreAdmin()]);
+          isStoreAdmin = adminAccess;
+        }catch(error){ console.error('Could not load account profile:', error); }
+      }
       document.getElementById('modalTitle').textContent = useSupabase ? (supabaseUser ? 'My Account' : 'Login / Sign Up') : 'Account';
       document.getElementById('modalBody').innerHTML = !useSupabase
         ? '<p>Supabase is not connected. Check <b>.env.local</b> and start the app with <code>node server.js</code>.</p>'
         : supabaseUser
-        ? `<p>Logged in as <b>${escapeHtml(supabaseUser.email)}</b></p>${isStoreAdmin ? '<button class="checkout-button" onclick="showProductAdmin()">Add a product</button>' : '<p class="muted">Product entry is restricted. Add your account to <code>public.store_admins</code> in Supabase to enable it.</p>'}<p><button class="footer-account" onclick="signOut()">Log Out</button></p>`
-        : `<input id="authName" placeholder="Full name (for sign up)"><input id="authEmail" type="email" placeholder="Email"><input id="authPass" type="password" placeholder="Password"><div class="row"><button class="checkout-button" onclick="signIn(document.getElementById('authEmail').value, document.getElementById('authPass').value);closeModal()">Log In</button><button class="checkout-button" onclick="signUp(document.getElementById('authEmail').value, document.getElementById('authPass').value, document.getElementById('authName').value)">Sign Up</button></div>`;
+        ? `<div class="account-profile"><img class="profile-avatar" src="${escapeHtml(profile?.avatar_url || supabaseUser.user_metadata?.avatar_url || '')}" alt="Profile photo" onerror="this.hidden=true"><p>Logged in as <b>${escapeHtml(supabaseUser.email)}</b></p></div><form class="profile-photo-form" onsubmit="uploadProfilePhoto(event)"><label for="profilePhoto">Profile picture</label><input id="profilePhoto" name="photo" type="file" accept="image/*" required><p class="form-message" id="profilePhotoMessage" role="status"></p><button class="checkout-button" type="submit">Save picture</button></form>${adminAccess ? '<a class="checkout-button admin-link" href="admin.html">Open admin dashboard</a>' : ''}<p><button class="footer-account" onclick="signOut()">Log Out</button></p>`
+        : `<input id="authName" placeholder="Full name (for sign up)"><input id="authEmail" type="email" placeholder="Email"><input id="authPass" type="password" placeholder="Password"><div class="row"><button class="checkout-button" onclick="signIn(document.getElementById('authEmail').value, document.getElementById('authPass').value);closeModal()">Log In</button><button class="checkout-button" onclick="signUp(document.getElementById('authEmail').value, document.getElementById('authPass').value, document.getElementById('authName').value)">Sign Up</button></div><p><a class="footer-account" href="admin-login.html">Admin sign in</a></p>`;
       document.getElementById('modal').classList.add('show');
     }
   </script>

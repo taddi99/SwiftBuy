@@ -199,58 +199,26 @@ function showWishlist(){
   $('#modal').classList.add('show');
 }
 
-function showProductAdmin(){
-  if(!useSupabase || !supabaseUser || !isStoreAdmin){
-    alert('Product management is restricted to approved store admins.');
-    return;
-  }
-  $('#modalTitle').textContent = 'Add a product';
-  $('#modalBody').innerHTML = `
-    <form class="product-admin-form" onsubmit="createProduct(event)">
-      <label>Product name<input name="name" required maxlength="120"></label>
-      <div class="row">
-        <label>Category<select name="category" required><option>Electronics</option><option>Fashion</option><option>Home</option><option>Beauty</option><option>Sports</option></select></label>
-        <label>Price<input name="price" type="number" min="0" step="0.01" required></label>
-      </div>
-      <div class="row">
-        <label>Compare-at price<input name="old_price" type="number" min="0" step="0.01"></label>
-        <label>Stock<input name="stock" type="number" min="0" step="1" value="100" required></label>
-      </div>
-      <label>Product photo URL<input name="image_url" type="url" placeholder="https://..." required></label>
-      <label>Description<textarea name="description" rows="3" maxlength="2000"></textarea></label>
-      <label class="check-row"><input name="is_active" type="checkbox" checked> Publish this product in the storefront</label>
-      <p class="form-message" id="productAdminMessage" role="status"></p>
-      <button class="checkout-button" type="submit">Save product to Supabase</button>
-    </form>`;
-  $('#modal').classList.add('show');
-}
-
-async function createProduct(event){
+async function uploadProfilePhoto(event){
   event.preventDefault();
-  if(!isStoreAdmin) return;
-  const form = event.target;
-  const submitButton = form.querySelector('button[type="submit"]');
-  const product = {
-    name:form.elements.name.value.trim(),
-    category:form.elements.category.value,
-    price:Number(form.elements.price.value),
-    old_price:form.elements.old_price.value ? Number(form.elements.old_price.value) : null,
-    image_url:form.elements.image_url.value.trim(),
-    description:form.elements.description.value.trim(),
-    stock:Number(form.elements.stock.value),
-    is_active:form.elements.is_active.checked
-  };
-  submitButton.disabled = true;
-  $('#productAdminMessage').textContent = 'Saving product…';
+  const form = event.currentTarget;
+  const button = form.querySelector('button[type="submit"]');
+  const message = $('#profilePhotoMessage');
+  const file = form.elements.photo.files[0];
+  if(!file) return;
+  button.disabled = true;
+  message.textContent = 'Uploading picture…';
   try{
-    await dbCreateProduct(product);
-    await reloadShopData();
-    $('#modalTitle').textContent = 'Product saved';
-    $('#modalBody').innerHTML = '<p>Your product was added to Supabase.</p><button class="checkout-button" onclick="closeModal()">Done</button>';
+    const avatarUrl = await dbUploadAvatar(file);
+    const image = $('.profile-avatar');
+    image.src = avatarUrl;
+    image.hidden = false;
+    message.textContent = 'Profile picture saved.';
   }catch(error){
-    console.error('Could not save product to Supabase:', error);
-    $('#productAdminMessage').textContent = 'Could not save product: ' + error.message;
-    submitButton.disabled = false;
+    console.error('Could not upload profile picture:', error);
+    message.textContent = 'Could not save picture: ' + error.message;
+  }finally{
+    button.disabled = false;
   }
 }
 

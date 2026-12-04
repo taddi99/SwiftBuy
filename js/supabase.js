@@ -70,11 +70,45 @@ async function dbIsStoreAdmin(){
   if(error) throw error;
   return data === true;
 }
+async function dbGetAdminProducts(){
+  const { data, error } = await supabaseClient.from('products').select('*').order('created_at', {ascending:false});
+  if(error) throw error;
+  return data || [];
+}
 async function dbCreateProduct(product){
   if(!isStoreAdmin) throw new Error('You do not have permission to add products.');
   const { data, error } = await supabaseClient.from('products').insert(product).select('id').single();
   if(error) throw error;
   return data.id;
+}
+
+// --- Account profile ---
+async function dbGetProfile(){
+  if(!supabaseUser) return null;
+  const { data, error } = await supabaseClient.from('profiles').select('avatar_url').eq('id', supabaseUser.id).maybeSingle();
+  if(error) throw error;
+  return data;
+}
+async function dbUploadAvatar(file){
+  if(!supabaseUser) throw new Error('Sign in before uploading a profile picture.');
+  if(!file.type.startsWith('image/')) throw new Error('Choose an image file.');
+  if(file.size > 5 * 1024 * 1024) throw new Error('Image must be 5 MB or smaller.');
+  const extension = file.name.split('.').pop().toLowerCase().replace(/[^a-z0-9]/g, '') || 'jpg';
+  const objectPath = `${supabaseUser.id}/profile.${extension}`;
+  const { error: uploadError } = await supabaseClient.storage.from('avatars').upload(objectPath, file, {
+    cacheControl:'3600', upsert:true, contentType:file.type
+  });
+  if(uploadError) throw uploadError;
+  const { data } = supabaseClient.storage.from('avatars').getPublicUrl(objectPath);
+  const avatarUrl = data.publicUrl;
+  const { error: profileError } = await supabaseClient.from('profiles').upsert({
+    id:supabaseUser.id,
+    email:supabaseUser.email,
+    full_name:supabaseUser.user_metadata?.full_name || '',
+    avatar_url:avatarUrl
+  });
+  if(profileError) throw profileError;
+  return `${avatarUrl}?updated=${Date.now()}`;
 }
 
 // --- Orders ---
