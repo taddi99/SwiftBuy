@@ -94,24 +94,34 @@
   <div class="modal" id="modal" role="dialog" aria-modal="true" aria-label="SwiftBuy dialog" onclick="if(event.target===this)closeModal()">
     <div class="modal-box" id="modalBox">
       <div class="auth-split" id="authSplit" hidden>
+        <!-- LEFT SIDE - FIXED -->
         <section class="auth-brand" aria-label="About SwiftBuy">
           <div class="auth-brand-copy">
             <h2>SwiftBuy</h2>
             <p>Shop smarter. Faster. Better.</p>
           </div>
           <svg class="auth-illustration" viewBox="0 0 400 200" role="img" aria-label="Shopping bag, parcel, and shopping cart" fill="none" stroke="#1A1512" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M24 64h104l10 112H14L24 64Z"/>
-            <path d="M48 64V43a28 28 0 0 1 56 0v21"/>
-            <path d="m75 99 5 10 11 2-8 7 3 11-11-6-10 6 3-11-9-7 11-2 5-10Z"/>
-            <path d="M154 82h88v92h-88z"/>
-            <path d="m154 102 44 20 44-20M198 122v52"/>
-            <path d="M198 102V79c-18-22-29-4 0 16 29-20 18-38 0-16Z"/>
-            <path d="M163 144h25v17h-25zM168 150h15"/>
-            <path d="M270 79h18l15 72h73l13-52h-91"/>
-            <path d="M300 99h81M305 117h71"/>
-            <path d="M307 151h69"/>
-            <circle cx="320" cy="169" r="8"/>
-            <circle cx="367" cy="169" r="8"/>
+            <!-- SHOPPING BAG - LEFT -->
+            <path d="M20 70 L30 175 L130 175 L140 70 Z" />
+            <path d="M50 70 V55 C50 35 110 35 110 55 V70" />
+            <path d="M80 100 L85 112 L98 114 L88 123 L91 136 L80 129 L69 136 L72 123 L62 114 L75 112 Z" />
+            <path d="M35 155 L125 155" />
+            <!-- PARCEL BOX - MIDDLE -->
+            <path d="M155 85 L245 85 L245 175 L155 175 Z" />
+            <path d="M155 105 L245 105" />
+            <path d="M200 85 L200 175" />
+            <path d="M200 85 C185 60 165 65 190 82 C195 86 200 85 200 85 Z" />
+            <path d="M200 85 C215 60 235 65 210 82 C205 86 200 85 200 85 Z" />
+            <rect x="168" y="130" width="28" height="20" rx="2" />
+            <path d="M175 140 L189 140" />
+            <!-- SHOPPING CART - RIGHT -->
+            <path d="M265 85 L275 85 L290 150 L370 150 L380 95 L295 95" />
+            <path d="M290 115 L375 115" />
+            <path d="M300 130 L372 130" />
+            <circle cx="308" cy="170" r="9" />
+            <circle cx="355" cy="170" r="9" />
+            <path d="M260 55 L285 55 M285 55 L280 50 M285 55 L280 60" />
+            <path d="M310 55 L335 55 M335 55 L330 50 M335 55 L330 60" />
           </svg>
           <p class="auth-brand-footer">Your trusted store for everyday essentials <span aria-hidden="true">•</span> Fast delivery <span aria-hidden="true">•</span> Secure checkout</p>
         </section>
@@ -134,4 +144,3 @@
   <script src="js/app.js"></script>
 </body>
 </html>
-
