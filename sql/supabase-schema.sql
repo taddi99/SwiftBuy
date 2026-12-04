@@ -24,6 +24,9 @@ create table if not exists public.products (
 );
 alter table public.products add column if not exists colors text[] not null default '{}';
 alter table public.products add column if not exists sizes text[] not null default '{}';
+update public.products set stock = 100 where stock is null;
+alter table public.products alter column stock set default 100;
+alter table public.products alter column stock set not null;
 
 -- 3) Profiles (1 row per auth user)
 create table if not exists public.profiles (
@@ -48,6 +51,18 @@ begin
       and conrelid = 'public.profiles'::regclass
   ) then
     alter table public.profiles add constraint profiles_role_check check (role in ('customer','admin'));
+  end if;
+end
+$$;
+do $$
+begin
+  if not exists (
+    select 1 from pg_constraint
+    where conname = 'profiles_phone_format_check'
+      and conrelid = 'public.profiles'::regclass
+  ) then
+    alter table public.profiles add constraint profiles_phone_format_check
+      check (phone is null or phone ~ '^\+[1-9][0-9]{7,14}$');
   end if;
 end
 $$;
@@ -76,6 +91,9 @@ security definer
 set search_path = ''
 as $$
 begin
+  if coalesce(new.raw_user_meta_data ->> 'phone','') !~ '^\+[1-9][0-9]{7,14}$' then
+    raise exception 'Enter a valid phone number with country code.';
+  end if;
   insert into public.profiles (id, email, full_name, phone, role)
   values (
     new.id,
@@ -284,10 +302,10 @@ begin
   if nullif(trim(p_address), '') is null then
     raise exception 'Delivery address is required.';
   end if;
-  if p_phone !~ '^\+[1-9][0-9]{7,14}$' then
+  if p_phone is null or p_phone !~ '^\+[1-9][0-9]{7,14}$' then
     raise exception 'Enter a valid phone number with country code.';
   end if;
-  if p_payment_method not in ('Ecocash', 'Pay on Delivery') then
+  if p_payment_method is null or p_payment_method not in ('Ecocash', 'Pay on Delivery') then
     raise exception 'Choose Ecocash or Pay on Delivery.';
   end if;
   if p_items is null or jsonb_typeof(p_items) is distinct from 'array' then
@@ -311,7 +329,7 @@ begin
     select * into product_row from public.products
       where id = product_id and is_active = true;
     if not found then raise exception 'A product in your cart is no longer available.'; end if;
-    if product_row.stock < item_qty then
+    if coalesce(product_row.stock,0) < item_qty then
       raise exception 'Insufficient stock for %.', product_row.name;
     end if;
     subtotal := subtotal + product_row.price * item_qty;
@@ -339,7 +357,7 @@ begin
     item_qty := (item ->> 'qty')::integer;
     select * into product_row from public.products
       where id = product_id and is_active = true for update;
-    if not found or product_row.stock < item_qty then
+    if not found or coalesce(product_row.stock,0) < item_qty then
       raise exception 'Product stock changed while placing your order.';
     end if;
     insert into public.order_items (order_id, product_id, product_name, unit_price, qty)

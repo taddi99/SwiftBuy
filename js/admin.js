@@ -50,8 +50,8 @@ async function loadAdminData(){
 }
 
 function renderAdminDashboard(){
-  const revenue = adminOrders.filter(order => order.status !== 'cancelled')
-    .reduce((sum,order) => sum + Number(order.total),0);
+  const revenue = adminPayments.filter(payment => payment.status === 'paid')
+    .reduce((sum,payment) => sum + Number(payment.amount),0);
   document.getElementById('statCustomers').textContent = adminCustomers.length;
   document.getElementById('statOrders').textContent = adminOrders.length;
   document.getElementById('statRevenue').textContent = adminMoney(revenue);
@@ -67,7 +67,9 @@ function customerOrderTotals(userId){
   const orders = adminOrders.filter(order => order.user_id === userId);
   return {
     count:orders.length,
-    spent:orders.filter(order => order.status !== 'cancelled').reduce((sum,order) => sum + Number(order.total),0)
+    spent:orders.filter(order => adminPayments.some(payment =>
+      Number(payment.order_id) === Number(order.id) && payment.status === 'paid'
+    )).reduce((sum,order) => sum + Number(order.total),0)
   };
 }
 

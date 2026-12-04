@@ -20,11 +20,15 @@ begin
   values (admin_user_id)
   on conflict (user_id) do nothing;
 
-  insert into public.profiles(id, email, full_name, role)
-  values (admin_user_id, 'tadiwachirinda2@gmail.com', 'Tadiwanashe Chirinda', 'admin')
+  insert into public.profiles(id, email, full_name, phone, role)
+  select admin_user_id, 'tadiwachirinda2@gmail.com', 'Tadiwanashe Chirinda',
+         raw_user_meta_data ->> 'phone', 'admin'
+    from auth.users
+   where id = admin_user_id
   on conflict (id) do update
     set email = excluded.email,
         full_name = excluded.full_name,
+        phone = coalesce(public.profiles.phone, excluded.phone),
         role = 'admin';
 end
 $$;
