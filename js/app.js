@@ -201,7 +201,10 @@ function openProduct(id){
   $('#modal').classList.add('show');
 }
 
-function closeModal(){ $('#modal').classList.remove('show'); }
+function closeModal(){
+  $('#modal').classList.remove('show');
+  prepareStandardModal();
+}
 
 function prepareStandardModal(){
   $('#modalBox').classList.remove('auth-modal');
@@ -429,6 +432,7 @@ function invoiceMarkup(invoice){
   </section>`;
 }
 function showInvoice(invoice){
+  prepareStandardModal();
   $('#modalTitle').textContent = 'Order confirmed';
   const invoiceText = `Invoice ${invoice.invoice_number || invoice.order_number}\nOrder #${invoice.order_number}\nDate: ${new Date(invoice.created_at).toLocaleString()}\nCustomer: ${invoice.customer_name}\nEmail: ${invoice.email}\nPhone: ${invoice.phone}\nItems: ${invoice.items.map(item => `${item.product_name} x ${item.qty} @ ${money(item.unit_price)}`).join('; ')}\nDelivery fee: ${money(invoice.shipping)}\nTotal: ${money(invoice.total)}\nPayment: ${invoice.payment_method}`;
   const phone = invoice.phone.replace(/\D/g,'');
