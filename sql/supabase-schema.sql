@@ -29,8 +29,10 @@ create table if not exists public.profiles (
   phone text,
   address text,
   city text,
+  avatar_url text,
   created_at timestamptz default now()
 );
+alter table public.profiles add column if not exists avatar_url text;
 
 -- 4) Cart (persisted per user, replaces localStorage)
 create table if not exists public.cart_items (
@@ -101,6 +103,32 @@ create policy "own wishlist" on public.wishlist_items for all using (auth.uid() 
 -- Profiles: only own
 drop policy if exists "own profile" on public.profiles;
 create policy "own profile" on public.profiles for all using (auth.uid() = id) with check (auth.uid() = id);
+
+-- Profile photos are public to display, but each signed-in user can manage only their own files.
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values ('avatars', 'avatars', true, 5242880, array['image/jpeg','image/png','image/webp','image/gif'])
+on conflict (id) do update set
+  public = excluded.public,
+  file_size_limit = excluded.file_size_limit,
+  allowed_mime_types = excluded.allowed_mime_types;
+
+drop policy if exists "Avatar images are publicly readable" on storage.objects;
+create policy "Avatar images are publicly readable"
+  on storage.objects for select
+  using (bucket_id = 'avatars');
+drop policy if exists "Users upload their own avatar" on storage.objects;
+create policy "Users upload their own avatar"
+  on storage.objects for insert to authenticated
+  with check (bucket_id = 'avatars' and (storage.foldername(name))[1] = (select auth.uid())::text);
+drop policy if exists "Users update their own avatar" on storage.objects;
+create policy "Users update their own avatar"
+  on storage.objects for update to authenticated
+  using (bucket_id = 'avatars' and (storage.foldername(name))[1] = (select auth.uid())::text)
+  with check (bucket_id = 'avatars' and (storage.foldername(name))[1] = (select auth.uid())::text);
+drop policy if exists "Users delete their own avatar" on storage.objects;
+create policy "Users delete their own avatar"
+  on storage.objects for delete to authenticated
+  using (bucket_id = 'avatars' and (storage.foldername(name))[1] = (select auth.uid())::text);
 
 -- Orders: anyone can create (guest checkout), users see their own, anon sees none after insert
 drop policy if exists "orders insert" on public.orders;

@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#fffaf4">
+  <title>Admin dashboard — SwiftBuy</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body class="admin-page">
+  <header class="admin-header">
+    <div class="page-width admin-header-inner">
+      <a class="logo" href="index.html"><span class="logo-mark">↯</span>SwiftBuy</a>
+      <div class="nav-actions"><a class="footer-account" href="index.html">View shop</a><button class="checkout-button" onclick="adminSignOut()">Sign out</button></div>
+    </div>
+  </header>
+  <main class="page-width admin-main">
+    <h1>Store dashboard</h1>
+    <p class="admin-subtitle">Manage the SwiftBuy product catalogue.</p>
+    <p class="form-message" id="adminStatus" role="status" aria-live="polite"></p>
+    <section class="admin-stats" aria-label="Store overview">
+      <div class="admin-stat"><span>Total products</span><strong id="totalProducts">—</strong></div>
+      <div class="admin-stat"><span>Published products</span><strong id="activeProducts">—</strong></div>
+      <div class="admin-stat"><span>Signed in as</span><strong id="adminEmail">—</strong></div>
+    </section>
+    <div class="admin-columns">
+      <section class="admin-panel">
+        <h2>Products</h2>
+        <div class="admin-product-list" id="adminProductList"><p class="muted">Loading products…</p></div>
+      </section>
+      <section class="admin-panel">
+        <h2>Add a product</h2>
+        <form class="product-admin-form" id="adminProductForm">
+          <label>Product name<input name="name" required maxlength="120"></label>
+          <div class="row">
+            <label>Category<select name="category" required><option>Electronics</option><option>Fashion</option><option>Home</option><option>Beauty</option><option>Sports</option></select></label>
+            <label>Price<input name="price" type="number" min="0" step="0.01" required></label>
+          </div>
+          <div class="row">
+            <label>Compare-at price<input name="old_price" type="number" min="0" step="0.01"></label>
+            <label>Stock<input name="stock" type="number" min="0" step="1" value="100" required></label>
+          </div>
+          <label>Product photo URL<input name="image_url" type="url" placeholder="https://..." required></label>
+          <label>Description<textarea name="description" rows="3" maxlength="2000"></textarea></label>
+          <label class="check-row"><input name="is_active" type="checkbox" checked> Publish this product in the storefront</label>
+          <p class="form-message" id="productFormMessage" role="status" aria-live="polite"></p>
+          <button class="checkout-button" type="submit">Save product</button>
+        </form>
+      </section>
+    </div>
+  </main>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="js/supabase-config.js"></script>
+  <script src="js/supabase.js"></script>
+  <script src="js/admin.js"></script>
+</body>
+</html>

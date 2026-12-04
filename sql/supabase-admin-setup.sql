@@ -28,6 +28,11 @@ grant execute on function public.is_store_admin() to authenticated;
 grant insert, update, delete on public.products to authenticated;
 grant usage, select on sequence public.products_id_seq to authenticated;
 
+drop policy if exists "products admin read" on public.products;
+create policy "products admin read"
+  on public.products for select to authenticated
+  using ((select public.is_store_admin()));
+
 drop policy if exists "products admin insert" on public.products;
 create policy "products admin insert"
   on public.products for insert to authenticated
