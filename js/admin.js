@@ -166,6 +166,22 @@ function renderRecords(){
       <td><select class="status-select" data-payment-status="${Number(payment.id)}">${paymentStatuses.map(status => `<option value="${status}" ${status===payment.status?'selected':''}>${status[0].toUpperCase()+status.slice(1)}</option>`).join('')}</select></td>
       <td>${new Date(payment.created_at).toLocaleDateString()}</td></tr>`;
   }).join('') || '<tr><td colspan="6" class="table-empty">No payments found.</td></tr>';
+  const customers = adminCustomers.filter(customer =>
+    (!query || [customer.full_name,customer.email,customer.phone].join(' ').toLowerCase().includes(query)) &&
+    recordDateMatches(customer.created_at,from,to)
+  );
+  document.getElementById('recordCustomerRows').innerHTML = customers.map(customer => `<tr>
+    <td>${adminHtml(customer.full_name)}</td><td>${adminHtml(customer.email)}</td><td>${adminHtml(customer.phone || '—')}</td>
+    <td>${new Date(customer.created_at).toLocaleDateString()}</td></tr>`
+  ).join('') || '<tr><td colspan="4" class="table-empty">No customers found.</td></tr>';
+  const products = adminProducts.filter(product =>
+    (!query || [product.name,product.category].join(' ').toLowerCase().includes(query)) &&
+    recordDateMatches(product.created_at,from,to)
+  );
+  document.getElementById('recordProductRows').innerHTML = products.map(product => `<tr>
+    <td>${adminHtml(product.name)}</td><td>${adminHtml(product.category)}</td><td>${adminMoney(product.price)}</td>
+    <td>${Number(product.stock)}</td><td>${new Date(product.created_at).toLocaleDateString()}</td></tr>`
+  ).join('') || '<tr><td colspan="5" class="table-empty">No products found.</td></tr>';
 }
 
 function renderOrderInvoice(order){

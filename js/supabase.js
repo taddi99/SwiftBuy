@@ -169,9 +169,14 @@ async function dbSelectAll(table, columns='*', orderBy='created_at'){
 }
 async function dbAdminGetCustomers(){
   if(!isStoreAdmin) throw new Error('Admin access required.');
-  const { data, error } = await supabaseClient.from('profiles').select('*').eq('role','customer').order('created_at', {ascending:false});
-  if(error) throw error;
-  return data||[];
+  const rows = [];
+  for(let offset=0;;offset+=1000){
+    const { data, error } = await supabaseClient.from('profiles').select('*').eq('role','customer')
+      .order('created_at',{ascending:false}).range(offset,offset+999);
+    if(error) throw error;
+    rows.push(...(data||[]));
+    if(!data || data.length<1000) return rows;
+  }
 }
 async function dbAdminGetOrders(){
   if(!isStoreAdmin) throw new Error('Admin access required.');
@@ -179,9 +184,7 @@ async function dbAdminGetOrders(){
 }
 async function dbAdminGetOrderItems(){
   if(!isStoreAdmin) throw new Error('Admin access required.');
-  const { data, error } = await supabaseClient.from('order_items').select('*').order('id');
-  if(error) throw error;
-  return data||[];
+  return dbSelectAll('order_items','*','id');
 }
 async function dbAdminGetPayments(){
   if(!isStoreAdmin) throw new Error('Admin access required.');

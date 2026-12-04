@@ -40,6 +40,17 @@ create table if not exists public.profiles (
 alter table public.profiles add column if not exists avatar_url text;
 alter table public.profiles add column if not exists phone text;
 alter table public.profiles add column if not exists role text not null default 'customer';
+do $$
+begin
+  if not exists (
+    select 1 from pg_constraint
+    where conname = 'profiles_role_check'
+      and conrelid = 'public.profiles'::regclass
+  ) then
+    alter table public.profiles add constraint profiles_role_check check (role in ('customer','admin'));
+  end if;
+end
+$$;
 
 create or replace function public.prevent_profile_role_change()
 returns trigger
