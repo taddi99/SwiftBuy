@@ -104,6 +104,11 @@ create policy "payments admin update"
   using ((select public.is_store_admin()))
   with check ((select public.is_store_admin()));
 
+drop policy if exists "payments admin delete" on public.payments;
+create policy "payments admin delete"
+  on public.payments for delete to authenticated
+  using ((select public.is_store_admin()));
+
 grant update, delete on public.orders, public.order_items, public.payments to authenticated;
 grant select, update on public.profiles to authenticated;
 

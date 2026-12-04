@@ -92,8 +92,15 @@ function renderCustomerDetail(userId){
   const orders = adminOrders.filter(order => order.user_id === userId);
   const detail = document.getElementById('customerDetail');
   detail.hidden = false;
-  detail.innerHTML = `<div class="admin-panel-heading"><h3>${adminHtml(customer.full_name || 'Customer')} — Order history</h3><button class="secondary-button" onclick="document.getElementById('customerDetail').hidden=true">Close</button></div>
-    <p>${adminHtml(customer.email)} · ${adminHtml(customer.phone || 'No phone on file')}</p>
+  detail.innerHTML = `<div class="admin-panel-heading"><h3>${adminHtml(customer.full_name || 'Customer')} — Customer profile</h3><button class="secondary-button" onclick="document.getElementById('customerDetail').hidden=true">Close</button></div>
+    <p>Email: ${adminHtml(customer.email)}</p>
+    <form class="customer-edit-form" id="customerEditForm" data-customer-id="${adminHtml(customer.id)}">
+      <label>Full name<input name="full_name" value="${adminHtml(customer.full_name)}" maxlength="120" required></label>
+      <label>Phone<input name="phone" type="tel" value="${adminHtml(customer.phone)}" pattern="\\+[1-9][0-9]{7,14}" required></label>
+      <label>Address<input name="address" value="${adminHtml(customer.address)}" maxlength="250"></label>
+      <label>City<input name="city" value="${adminHtml(customer.city)}" maxlength="100"></label>
+      <button class="checkout-button" type="submit">Save customer</button><span class="form-message" id="customerEditMessage" role="status"></span>
+    </form>
     ${orders.length ? `<div class="table-scroll"><table><thead><tr><th>Order</th><th>Total</th><th>Status</th><th>Date</th><th></th></tr></thead><tbody>${orders.map(order => `<tr><td>${adminHtml(order.order_number)}</td><td>${adminMoney(order.total)}</td><td>${adminHtml(order.status)}</td><td>${new Date(order.created_at).toLocaleDateString()}</td><td><button class="secondary-button" data-open-order="${Number(order.id)}">View invoice</button></td></tr>`).join('')}</tbody></table></div>` : '<p class="muted">No orders yet.</p>'}`;
 }
 
@@ -165,7 +172,8 @@ function renderRecords(){
       <td>${adminHtml(payment.payment_method)}</td><td>${adminMoney(payment.amount)}</td>
       <td><select class="status-select" data-payment-status="${Number(payment.id)}">${paymentStatuses.map(status => `<option value="${status}" ${status===payment.status?'selected':''}>${status[0].toUpperCase()+status.slice(1)}</option>`).join('')}</select></td>
       <td>${new Date(payment.created_at).toLocaleDateString()}</td></tr>`;
-  }).join('') || '<tr><td colspan="6" class="table-empty">No payments found.</td></tr>';
+      <td><button class="danger-button" data-delete-payment="${Number(payment.id)}">Delete</button></td></tr>`;
+  }).join('') || '<tr><td colspan="7" class="table-empty">No payments found.</td></tr>';
   const customers = adminCustomers.filter(customer =>
     (!query || [customer.full_name,customer.email,customer.phone].join(' ').toLowerCase().includes(query)) &&
     recordDateMatches(customer.created_at,from,to)

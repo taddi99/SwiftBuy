@@ -200,6 +200,16 @@ async function dbAdminSetPaymentStatus(id, status){
   const { error } = await supabaseClient.from('payments').update({status}).eq('id',id);
   if(error) throw error;
 }
+async function dbAdminDeletePayment(id){
+  if(!isStoreAdmin) throw new Error('Admin access required.');
+  const { error } = await supabaseClient.from('payments').delete().eq('id',id);
+  if(error) throw error;
+}
+async function dbAdminUpdateCustomer(id, profile){
+  if(!isStoreAdmin) throw new Error('Admin access required.');
+  const { error } = await supabaseClient.from('profiles').update(profile).eq('id',id).eq('role','customer');
+  if(error) throw error;
+}
 async function dbAdminDeleteOrder(id){
   if(!isStoreAdmin) throw new Error('Admin access required.');
   const { error } = await supabaseClient.from('orders').delete().eq('id',id);
