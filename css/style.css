@@ -153,6 +153,39 @@ a{color:inherit;text-decoration:none}
 .modal{position:fixed;inset:0;z-index:60;display:none;align-items:center;justify-content:center;padding:16px;background:rgba(19,15,12,.5)}
 .modal.show{display:flex}
 .modal-box{width:min(640px,100%);max-height:90dvh;overflow:auto;padding:22px;border-radius:20px;background:#fff8ec}
+.modal-box.auth-modal{width:min(900px,100%);max-height:90dvh;padding:0;overflow:auto;background:#fff8ec;box-shadow:0 24px 70px rgba(0,0,0,.24)}
+.auth-split[hidden],.modal-content[hidden]{display:none!important}
+.auth-split{display:grid;grid-template-columns:1fr 1fr;min-height:600px}
+.auth-brand{display:flex;flex-direction:column;align-items:flex-start;justify-content:space-between;gap:25px;padding:48px 40px 30px;border-right:1px solid #efe5d8;background:#fff8ec}
+.auth-brand-copy h2{margin:0;color:#1a1512;font-family:"DM Sans",Inter,system-ui,sans-serif;font-size:72px;font-weight:900;letter-spacing:-4px;line-height:1}
+.auth-brand-copy p{margin:14px 0 0;color:#1a1512;font-size:22px;line-height:1.35}
+.auth-illustration{display:block;width:min(290px,88%);height:205px;align-self:center}
+.auth-brand-footer{margin:0;color:#1a1512;font-size:11px;line-height:1.6}
+.auth-panel{position:relative;display:flex;flex-direction:column;justify-content:center;padding:48px 52px 38px;background:#fff8ec}
+.auth-close{position:absolute;top:20px;right:20px}
+.auth-panel h1{margin:0;color:#1a1512;font-family:"DM Sans",Inter,system-ui,sans-serif;font-size:38px;font-weight:800;letter-spacing:-1.3px;line-height:1.15}
+.auth-subtitle{margin:8px 0 24px;color:#1a1512;font-size:16px;line-height:1.5}
+.auth-form{display:grid;gap:14px}
+.auth-form label{display:grid;gap:6px;color:#1a1512;font-size:14px;font-weight:600}
+.auth-form input{width:100%;height:54px;margin:0;padding:0 15px;border:1px solid #d5cabc;border-radius:11px;background:#fffdf9;color:#1a1512;font-size:15px;outline:none}
+.auth-form input::placeholder{color:#a59d93}
+.auth-form input:focus{border-color:#1a1512;box-shadow:0 0 0 2px rgba(26,21,18,.1)}
+.auth-password-wrap{position:relative;display:block}
+.auth-password-wrap input{padding-right:52px}
+.password-toggle{position:absolute;top:50%;right:8px;display:grid;width:36px;height:36px;place-items:center;transform:translateY(-50%);border:0;border-radius:50%;background:transparent;color:#716b63}
+.password-toggle svg{width:21px;height:21px}
+.auth-submit{width:100%;min-height:58px;margin-top:3px;padding:12px 16px;border:0;border-radius:12px;background:#1a1512;color:#fff;font-size:18px;font-weight:700}
+.auth-submit:hover{background:#1a1512}
+.auth-message{min-height:18px;color:#8f2d20;font-size:13px;line-height:1.4}
+.auth-divider{display:flex;align-items:center;gap:12px;margin:19px 0 12px;color:#1a1512;font-size:14px}
+.auth-divider::before,.auth-divider::after{flex:1;border-top:1px solid #d9cfc2;content:""}
+.google-button{display:flex;align-items:center;justify-content:center;gap:8px;min-height:38px;border:0;background:transparent;color:#1a1512;font-size:15px}
+.google-mark{color:#ea4335;font-size:23px;font-weight:800;line-height:1}
+.auth-switch{margin:20px 0 0;text-align:center;color:#1a1512;font-size:14px}
+.auth-switch button{padding:0;border:0;background:none;color:#1a1512;font-weight:800;text-decoration:underline}
+.auth-panel .account-profile{margin-top:22px}
+.auth-panel .profile-photo-form{margin:20px 0}
+.auth-panel .footer-account{display:block;margin:10px auto 0;color:#1a1512}
 .modal-heading{margin-bottom:14px}
 .product-detail-image{width:100%;max-height:280px;object-fit:cover;border-radius:15px}
 .product-detail-price{font-size:23px;font-weight:800}
@@ -163,6 +196,19 @@ a{color:inherit;text-decoration:none}
 .drawer .empty-bag{color:#80786f;font-size:14px}
 @media(max-width:900px){.hero{grid-template-columns:1.15fr .85fr;padding:34px 28px}.hero h1{font-size:47px}.grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:700px){.admin-stats{grid-template-columns:1fr}.admin-columns{grid-template-columns:1fr}.admin-main h1{font-size:29px}}
+@media(max-width:700px){
+  .modal.auth-modal-overlay{align-items:flex-start;padding:10px}
+  .modal-box.auth-modal{max-height:calc(100dvh - 20px)}
+  .auth-split{grid-template-columns:1fr;min-height:0}
+  .auth-brand{min-height:265px;gap:15px;padding:24px 28px 18px;border-right:0;border-bottom:1px solid #efe5d8}
+  .auth-brand-copy h2{font-size:48px;letter-spacing:-2.5px}
+  .auth-brand-copy p{margin-top:7px;font-size:18px}
+  .auth-illustration{width:190px;height:105px}
+  .auth-brand-footer{font-size:10px}
+  .auth-panel{padding:42px 28px 28px}
+  .auth-panel h1{font-size:32px}
+  .auth-subtitle{margin-bottom:19px}
+}
 @media(max-width:650px){.page-width{width:min(100% - 28px,480px)}.nav-main{min-height:65px;flex-wrap:wrap;gap:10px;padding-block:10px}.logo{font-size:23px}.logo-mark{width:32px;height:32px}.search{order:3;flex:1 0 100%;max-width:none;height:39px}.nav-actions{gap:6px}.action-button,.bag-button{height:34px;padding:0 10px;font-size:12px}.account-button{width:34px;height:34px}.category-nav{gap:3px;overflow-x:auto;min-height:42px}.category-link{flex:0 0 auto;padding:0 12px;font-size:12px}.hero{grid-template-columns:1fr;gap:22px;margin-top:14px;padding:28px 20px;border-radius:22px}.hero h1{font-size:clamp(36px,10vw,48px)}.hero-copy>p{font-size:14px}.desktop-break{display:none}.hero-notes{flex-wrap:wrap;gap:8px 14px}.featured-deal{min-height:0}.benefits{gap:7px;margin-bottom:27px}.benefits>div{min-height:68px;font-size:11px}.section-heading h2{font-size:27px}.filters{gap:10px}.price-control{width:100%;gap:10px;font-size:11px}.price-control input{flex:1}.count-label{white-space:nowrap;font-size:11px}.grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.card-visual{height:140px}.card-body{padding:11px}.card-title{font-size:13px}.card-price{font-size:17px}.card-old{font-size:11px}.quick-view{font-size:10px}.site-footer{padding:25px 14px}}
 @media(max-width:390px){.page-width{width:calc(100% - 20px)}.action-button{padding:0 8px}.hero-actions{align-items:flex-start;flex-direction:column}.promo-pill{padding:10px 13px}.card-visual{height:125px}.card-body{padding:9px}.card-title{font-size:12px}.benefits>div{font-size:10px}}
 

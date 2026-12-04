@@ -208,6 +208,7 @@ function closeModal(){
 
 function prepareStandardModal(){
   $('#modalBox').classList.remove('auth-modal');
+  $('#modal').classList.remove('auth-modal-overlay');
   $('#authSplit').hidden = true;
   $('#modalContent').hidden = false;
 }
@@ -232,6 +233,7 @@ async function showAuth(mode='login'){
     : `<h1>Welcome Back</h1><p class="auth-subtitle">Sign in to continue to SwiftBuy</p><form class="auth-form" onsubmit="handleAuthSubmit(event)"><label>Email<input name="email" type="email" autocomplete="email" placeholder="you@example.com" required></label><label>Phone Number<input name="phone" type="tel" autocomplete="tel" placeholder="+263771234567" pattern="\\+[1-9][0-9]{7,14}" title="Include country code, e.g. +263771234567" required></label><label>Password<span class="auth-password-wrap"><input id="authPassword" name="password" type="password" autocomplete="current-password" placeholder="••••••••" required><button class="password-toggle" type="button" aria-label="Show password" aria-pressed="false" onclick="toggleAuthPassword('authPassword',this)">${passwordEyeIcon()}</button></span></label><p class="form-message auth-message" id="authMessage" role="status" aria-live="polite"></p><button class="auth-submit" type="submit">Continue</button></form><div class="auth-divider"><span>or</span></div><button class="google-button" type="button" onclick="showGoogleAuthNotice()"><span class="google-mark" aria-hidden="true">G</span>or continue with Google</button><p class="auth-switch">Don't have an account? <button type="button" onclick="showAuth('signup')">Sign up</button></p>`;
   $('#authPanelContent').innerHTML = content;
   $('#modalBox').classList.add('auth-modal');
+  $('#modal').classList.add('auth-modal-overlay');
   $('#modalContent').hidden = true;
   $('#authSplit').hidden = false;
   $('#modal').classList.add('show');
