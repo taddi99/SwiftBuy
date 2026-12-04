@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#fffaf4">
+  <meta name="theme-color" content="#fff8ec">
   <title>SwiftBuy — Shop Fast, Save More</title>
   <link rel="preconnect" href="https://images.unsplash.com">
   <link rel="stylesheet" href="css/style.css">
@@ -19,6 +19,8 @@
       <div class="nav-actions">
         <button class="action-button" onclick="showWishlist()"><span aria-hidden="true">♡</span> Wishlist <span id="wishCount">(0)</span></button>
         <button class="bag-button" onclick="openCart()"><span aria-hidden="true">▣</span> Bag <span class="bag-count" id="cartCount">0</span></button>
+        <span id="headerUser" class="header-user" hidden></span>
+        <button id="headerLogout" class="header-logout" onclick="signOut().catch(error=>alert(error.message))" hidden>Logout</button>
         <button class="account-button" onclick="showAuth()" aria-label="Account">♙</button>
       </div>
     </nav>

@@ -2,6 +2,9 @@ let products = window.SWIFTBUY_PRODUCTS || [];
 let cart = JSON.parse(localStorage.getItem('swiftbuy_cart') || '[]');
 let wishlist = JSON.parse(localStorage.getItem('swiftbuy_wishlist') || '[]');
 let currentProduct = null;
+let pendingCheckout = false;
+let accountDisplayName = '';
+let currentInvoice = null;
 const $ = selector => document.querySelector(selector);
 const money = amount => '$' + Number(amount || 0).toFixed(2);
 const escapeHtml = value => String(value ?? '').replace(/[&<>"']/g, char => ({
@@ -74,6 +77,19 @@ function render(){
     : 'No products match those filters. Try another search or price range.'}</p>`;
   renderFeaturedProduct();
   updateCartUI();
+  updateAccountHeader();
+}
+
+function updateAccountHeader(){
+  const name = $('#headerUser');
+  const logout = $('#headerLogout');
+  const account = $('.account-button');
+  if(!name || !logout || !account) return;
+  const signedIn = Boolean(useSupabase && supabaseUser);
+  name.hidden = !signedIn;
+  logout.hidden = !signedIn;
+  account.hidden = signedIn;
+  name.textContent = signedIn ? accountDisplayName || supabaseUser.user_metadata?.full_name || supabaseUser.email : '';
 }
 
 function updatePriceRange(){
@@ -222,43 +238,112 @@ async function uploadProfilePhoto(event){
   }
 }
 
-function checkout(){
+async function checkout(){
   if(!cart.some(item => findProduct(item.id))) return alert('Your bag is empty');
+  if(!useSupabase){
+    $('#modalTitle').textContent = 'Sign in required';
+    $('#modalBody').innerHTML = '<p>Sign-in and checkout are unavailable until Supabase is configured.</p>';
+    $('#modal').classList.add('show');
+    return;
+  }
+  if(!supabaseUser){
+    pendingCheckout = true;
+    showAuth('login');
+    return;
+  }
+  let profile = null;
+  try{
+    profile = await dbGetProfile();
+  }catch(error){
+    console.error('Could not load checkout profile:', error);
+    alert('Could not load your account details: ' + error.message);
+    return;
+  }
+  const items = cart.map(item => ({...item,product:findProduct(item.id)})).filter(item => item.product);
+  const subtotal = items.reduce((sum,item) => sum + Number(item.product.price) * item.qty, 0);
+  const promo = ($('#promoInput').value || '').trim().toUpperCase();
+  const discount = promo === 'SWIFT10' ? subtotal * 0.1 : 0;
+  const shipping = subtotal - discount >= 75 ? 0 : 6.99;
   $('#modalTitle').textContent = 'Checkout';
   $('#modalBody').innerHTML = `
-    <form onsubmit="placeOrder(event)">
-      <input required placeholder="Full name" autocomplete="name">
-      <input required type="email" placeholder="Email" autocomplete="email">
-      <input required placeholder="Delivery address" autocomplete="street-address">
-      <div class="row"><input required placeholder="City" autocomplete="address-level2"><input required placeholder="Phone" autocomplete="tel"></div>
-      <label for="paymentMethod">Payment</label>
-      <select id="paymentMethod"><option>Card</option><option>Pay on Delivery</option><option>Mobile Money</option></select>
-      <input placeholder="Card number (if card)" inputmode="numeric">
-      <button class="checkout-button" style="width:100%">Place order · <span id="checkoutTotal"></span></button>
+    <div class="checkout-items">${items.map(item => `<div class="checkout-line"><span>${escapeHtml(item.product.name)} × ${item.qty}</span><b>${money(item.product.price * item.qty)}</b></div>`).join('')}</div>
+    <div class="checkout-totals"><p>Subtotal <b>${money(subtotal)}</b></p><p>Discount <b>-${money(discount)}</b></p><p>Delivery <b>${shipping === 0 ? 'FREE' : money(shipping)}</b></p><h3>Total <span>${money(subtotal-discount+shipping)}</span></h3></div>
+    <form id="checkoutForm" class="checkout-form" onsubmit="placeOrder(event)">
+      <label>Delivery address<input name="address" required maxlength="250" autocomplete="street-address" value="${escapeHtml(profile?.address || '')}"></label>
+      <div class="row"><label>City<input name="city" required maxlength="100" autocomplete="address-level2" value="${escapeHtml(profile?.city || '')}"></label><label>Phone number<input name="phone" type="tel" required pattern="\\+[1-9][0-9]{7,14}" title="Use a valid international format, for example +263771234567" autocomplete="tel" value="${escapeHtml(profile?.phone || '')}"></label></div>
+      <label>Payment method<select name="payment" required><option>Ecocash</option><option>Pay on Delivery</option></select></label>
+      <p class="form-message" id="checkoutMessage" role="status" aria-live="polite"></p>
+      <button class="checkout-button" style="width:100%">Place order · ${money(subtotal-discount+shipping)}</button>
     </form>`;
-  $('#checkoutTotal').textContent = $('#totalLine').textContent;
   $('#modal').classList.add('show');
 }
 
 async function placeOrder(event){
   event.preventDefault();
-  const form = event.target;
-  const customer = {name:form[0].value,email:form[1].value,address:form[2].value,city:form[3].value,phone:form[4].value,payment:form[5].value,promo:$('#promoInput').value || ''};
+  const form = event.currentTarget;
+  const button = form.querySelector('button[type="submit"]');
+  const message = $('#checkoutMessage');
+  const customer = {
+    address:form.elements.address.value.trim(),
+    city:form.elements.city.value.trim(),
+    phone:form.elements.phone.value.trim(),
+    payment:form.elements.payment.value,
+    promo:$('#promoInput').value || ''
+  };
   const items = cart.map(item => ({product:findProduct(item.id),qty:item.qty})).filter(item => item.product);
-  const subtotal = items.reduce((sum,item) => sum + item.product.price * item.qty, 0);
-  const discount = customer.promo.trim().toUpperCase() === 'SWIFT10' ? subtotal * 0.1 : 0;
-  const shipping = subtotal - discount >= 75 ? 0 : 6.99;
-  const totals = {subtotal,discount,shipping,total:subtotal - discount + shipping};
-  let orderNumber;
+  if(!/^\+[1-9]\d{7,14}$/.test(customer.phone)){
+    message.textContent = 'Enter a valid phone number with country code.';
+    return;
+  }
+  button.disabled = true;
+  message.textContent = 'Placing your order…';
   try{
-    if(useSupabase){ orderNumber = await dbCreateOrder({customer,totals,items}); await dbClearCart(); }
-    else orderNumber = 'SB-' + Math.floor(100000 + Math.random() * 900000);
-  }catch(error){ alert('Order failed: ' + error.message); return; }
+    currentInvoice = await dbCreateOrder({customer,items});
+    await dbClearCart();
+  }catch(error){
+    console.error('Order failed:', error);
+    message.textContent = 'Order failed: ' + error.message;
+    button.disabled = false;
+    return;
+  }
   cart = [];
   persistCart();
+  accountDisplayName = currentInvoice.customer_name;
+  await reloadShopData();
   render();
+  showInvoice(currentInvoice);
+}
+
+function invoiceRows(invoice){
+  return invoice.items.map(item => `<tr><td>${escapeHtml(item.product_name)}</td><td>${Number(item.qty)}</td><td>${money(item.unit_price)}</td><td>${money(Number(item.unit_price)*Number(item.qty))}</td></tr>`).join('');
+}
+function invoiceMarkup(invoice){
+  const date = new Date(invoice.created_at).toLocaleString();
+  return `<section class="invoice">
+    <p class="eyebrow">SWIFTBUY INVOICE</p><h2>${escapeHtml(invoice.invoice_number || invoice.order_number)}</h2>
+    <p><b>Order:</b> ${escapeHtml(invoice.order_number)} · <b>Date:</b> ${escapeHtml(date)}</p>
+    <div class="invoice-customer"><b>${escapeHtml(invoice.customer_name)}</b><br>${escapeHtml(invoice.email)}<br>${escapeHtml(invoice.phone)}<br>${escapeHtml(invoice.address)}${invoice.city ? ', '+escapeHtml(invoice.city) : ''}</div>
+    <table><thead><tr><th>Item</th><th>Qty</th><th>Price</th><th>Total</th></tr></thead><tbody>${invoiceRows(invoice)}</tbody></table>
+    <div class="invoice-totals"><p>Subtotal <b>${money(invoice.subtotal)}</b></p><p>Discount <b>-${money(invoice.discount)}</b></p><p>Delivery fee <b>${money(invoice.shipping)}</b></p><h3>Total <span>${money(invoice.total)}</span></h3></div>
+    <p>Payment method: <b>${escapeHtml(invoice.payment_method)}</b></p>
+  </section>`;
+}
+function showInvoice(invoice){
   $('#modalTitle').textContent = 'Order confirmed';
-  $('#modalBody').innerHTML = `<p>Thanks for your order! Your confirmation number is <b>${escapeHtml(orderNumber)}</b>.</p><p>We’ll send delivery updates to your email.</p><button class="checkout-button" onclick="closeModal();closeCart()">Continue shopping</button>`;
+  const invoiceText = `Invoice ${invoice.invoice_number || invoice.order_number}\\nOrder #${invoice.order_number}\\nDate: ${new Date(invoice.created_at).toLocaleString()}\\nCustomer: ${invoice.customer_name}\\nEmail: ${invoice.email}\\nPhone: ${invoice.phone}\\nItems: ${invoice.items.map(item => `${item.product_name} x ${item.qty} @ ${money(item.unit_price)}`).join('; ')}\\nDelivery fee: ${money(invoice.shipping)}\\nTotal: ${money(invoice.total)}\\nPayment: ${invoice.payment_method}`;
+  const phone = invoice.phone.replace(/\D/g,'');
+  const whatsappText = `Hello ${invoice.customer_name}, Thank you for your order from SwiftBuy. Order #${invoice.order_number} - Total: ${money(invoice.total)}. Your invoice is attached / below:\\n${invoiceText}`;
+  const whatsappUrl = `https://wa.me/${phone}?text=${encodeURIComponent(whatsappText)}`;
+  $('#modalBody').innerHTML = `${invoiceMarkup(invoice)}<div class="invoice-actions"><button class="checkout-button" onclick="downloadInvoice()">Download / Print invoice</button><a class="checkout-button whatsapp-button" href="${whatsappUrl}" target="_blank" rel="noopener noreferrer">Send Invoice to WhatsApp</a></div><button class="footer-account" onclick="closeModal();closeCart()">Continue shopping</button>`;
+  $('#modal').classList.add('show');
+}
+function downloadInvoice(){
+  if(!currentInvoice) return;
+  const documentHtml = `<!doctype html><html><head><meta charset="utf-8"><title>${escapeHtml(currentInvoice.invoice_number)}</title><style>body{font:16px Arial,sans-serif;color:#1a1512;background:#fff8ec;margin:40px}.invoice{max-width:760px;margin:auto;padding:32px;background:#fff;border:1px solid #e8dccb;border-radius:16px}.invoice table{width:100%;border-collapse:collapse;margin:24px 0}.invoice th,.invoice td{text-align:left;padding:10px;border-bottom:1px solid #e8dccb}.invoice-totals{max-width:320px;margin-left:auto}.invoice-totals p,.invoice-totals h3{display:flex;justify-content:space-between}</style></head><body>${invoiceMarkup(currentInvoice)}<script>window.onload=()=>window.print();</script></body></html>`;
+  const printWindow = window.open('', '_blank');
+  if(!printWindow){ alert('Allow pop-ups to print or save your invoice.'); return; }
+  printWindow.document.write(documentHtml);
+  printWindow.document.close();
 }
 
 function applyPromo(){
@@ -286,6 +371,10 @@ async function reloadShopData(){
     const savedWishlist = await dbGetWishlist();
     if(savedWishlist) wishlist = savedWishlist;
   }catch(error){ console.error('Could not load wishlist from Supabase:', error); }
+  try{
+    const profile = await dbGetProfile();
+    accountDisplayName = profile?.full_name || '';
+  }catch(error){ console.error('Could not load account profile:', error); }
   try{
     isStoreAdmin = await dbIsStoreAdmin();
   }catch(error){
