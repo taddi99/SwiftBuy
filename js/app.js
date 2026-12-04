@@ -365,7 +365,20 @@ async function reloadShopData(){
   }
   try{
     const savedCart = await dbGetCart();
-    if(savedCart) cart = savedCart;
+    if(savedCart){
+      if(pendingCheckout){
+        const mergedCart = new Map(savedCart.map(item => [Number(item.id), {id:item.id,qty:Number(item.qty)}]));
+        cart.forEach(item => {
+          const existing = mergedCart.get(Number(item.id));
+          if(existing) existing.qty += Number(item.qty);
+          else mergedCart.set(Number(item.id), {id:item.id,qty:Number(item.qty)});
+        });
+        cart = [...mergedCart.values()];
+        await Promise.all(cart.map(item => dbUpsertCart(item.id,item.qty)));
+      }else{
+        cart = savedCart;
+      }
+    }
   }catch(error){ console.error('Could not load cart from Supabase:', error); }
   try{
     const savedWishlist = await dbGetWishlist();

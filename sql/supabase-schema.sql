@@ -279,7 +279,10 @@ begin
   if p_payment_method not in ('Ecocash', 'Pay on Delivery') then
     raise exception 'Choose Ecocash or Pay on Delivery.';
   end if;
-  if jsonb_typeof(p_items) <> 'array' or jsonb_array_length(p_items) = 0 then
+  if p_items is null or jsonb_typeof(p_items) is distinct from 'array' then
+    raise exception 'Your cart is invalid.';
+  end if;
+  if jsonb_array_length(p_items) = 0 then
     raise exception 'Your cart is empty.';
   end if;
 

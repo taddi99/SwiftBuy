@@ -209,7 +209,10 @@ async function signUp(email, password, fullName, phone){
     email, password, options:{data:{full_name:fullName,phone}}
   });
   if(error) throw error;
-  supabaseUser = data.user;
+  if(data.user && data.user.identities && data.user.identities.length === 0){
+    throw new Error('An account with this email already exists. Log in instead.');
+  }
+  supabaseUser = data.session?.user || null;
   return {confirmationRequired:!data.session};
 }
 async function signIn(email, phone, password){
