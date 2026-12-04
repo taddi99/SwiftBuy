@@ -18,5 +18,11 @@ begin
   insert into public.store_admins(user_id)
   values (admin_user_id)
   on conflict (user_id) do nothing;
+
+  insert into public.profiles(id, email, full_name)
+  values (admin_user_id, 'tadiwachirinda2@gmail.com', 'Tadiwanashe Chirinda')
+  on conflict (id) do update
+    set email = excluded.email,
+        full_name = excluded.full_name;
 end
 $$;
