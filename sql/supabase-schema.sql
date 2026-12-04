@@ -25,8 +25,20 @@ create table if not exists public.products (
 alter table public.products add column if not exists colors text[] not null default '{}';
 alter table public.products add column if not exists sizes text[] not null default '{}';
 update public.products set stock = 100 where stock is null;
+update public.products set stock = 0 where stock < 0;
 alter table public.products alter column stock set default 100;
 alter table public.products alter column stock set not null;
+do $$
+begin
+  if not exists (
+    select 1 from pg_constraint
+    where conname = 'products_stock_nonnegative_check'
+      and conrelid = 'public.products'::regclass
+  ) then
+    alter table public.products add constraint products_stock_nonnegative_check check (stock >= 0);
+  end if;
+end
+$$;
 
 -- 3) Profiles (1 row per auth user)
 create table if not exists public.profiles (
@@ -192,6 +204,53 @@ create table if not exists public.payments (
   reference text,
   created_at timestamptz not null default now()
 );
+
+create or replace function public.sync_cancelled_order_stock()
+returns trigger
+language plpgsql
+set search_path = ''
+as $$
+declare
+  line record;
+begin
+  if tg_op = 'DELETE' then
+    if old.status <> 'cancelled' then
+      for line in
+        select product_id, qty from public.order_items
+        where order_id = old.id and product_id is not null
+      loop
+        update public.products set stock = stock + line.qty where id = line.product_id;
+      end loop;
+    end if;
+    return old;
+  end if;
+
+  if old.status is distinct from new.status and new.status = 'cancelled' and old.status <> 'cancelled' then
+    for line in
+      select product_id, qty from public.order_items
+      where order_id = old.id and product_id is not null
+    loop
+      update public.products set stock = stock + line.qty where id = line.product_id;
+    end loop;
+  elsif old.status = 'cancelled' and new.status <> 'cancelled' then
+    for line in
+      select product_id, qty from public.order_items
+      where order_id = old.id and product_id is not null
+    loop
+      update public.products set stock = stock - line.qty
+       where id = line.product_id and stock >= line.qty;
+      if not found then
+        raise exception 'Insufficient stock to reopen this order.';
+      end if;
+    end loop;
+  end if;
+  return new;
+end;
+$$;
+drop trigger if exists orders_sync_cancelled_stock on public.orders;
+create trigger orders_sync_cancelled_stock
+  before update of status or delete on public.orders
+  for each row execute function public.sync_cancelled_order_stock();
 
 -- 7) Row Level Security
 alter table public.products enable row level security;

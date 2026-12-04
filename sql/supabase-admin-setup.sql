@@ -82,17 +82,6 @@ create policy "order items admin read"
   on public.order_items for select to authenticated
   using ((select public.is_store_admin()));
 
-drop policy if exists "order items admin update" on public.order_items;
-create policy "order items admin update"
-  on public.order_items for update to authenticated
-  using ((select public.is_store_admin()))
-  with check ((select public.is_store_admin()));
-
-drop policy if exists "order items admin delete" on public.order_items;
-create policy "order items admin delete"
-  on public.order_items for delete to authenticated
-  using ((select public.is_store_admin()));
-
 drop policy if exists "payments admin read" on public.payments;
 create policy "payments admin read"
   on public.payments for select to authenticated
@@ -109,7 +98,7 @@ create policy "payments admin delete"
   on public.payments for delete to authenticated
   using ((select public.is_store_admin()));
 
-grant update, delete on public.orders, public.order_items, public.payments to authenticated;
+grant update, delete on public.orders, public.payments to authenticated;
 grant select, update on public.profiles to authenticated;
 
 insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
