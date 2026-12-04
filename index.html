@@ -91,10 +91,38 @@
     </div>
   </aside>
 
-  <div class="modal" id="modal" onclick="if(event.target===this)closeModal()">
-    <div class="modal-box">
-      <div class="modal-heading"><h2 id="modalTitle"></h2><button class="icon-close" onclick="closeModal()" aria-label="Close dialog">×</button></div>
-      <div id="modalBody"></div>
+  <div class="modal" id="modal" role="dialog" aria-modal="true" aria-label="SwiftBuy dialog" onclick="if(event.target===this)closeModal()">
+    <div class="modal-box" id="modalBox">
+      <div class="auth-split" id="authSplit" hidden>
+        <section class="auth-brand" aria-label="About SwiftBuy">
+          <div class="auth-brand-copy">
+            <h2>SwiftBuy</h2>
+            <p>Shop smarter. Faster. Better.</p>
+          </div>
+          <svg class="auth-illustration" viewBox="0 0 300 190" role="img" aria-label="Shopping bag, parcels, and cart" fill="none" stroke="#1a1512" stroke-width="5" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M25 67h99l10 96H15l10-96Z"/>
+            <path d="M48 68V47a27 27 0 0 1 54 0v21"/>
+            <path d="m62 110 9 9 18-21"/>
+            <path d="M134 86h97v75h-97z"/>
+            <path d="M154 86V68h57v18M171 86v28l12-8 12 8V86"/>
+            <path d="M154 132h22v13h-22zM205 132h13"/>
+            <path d="M172 161v17h57v-92"/>
+            <path d="M231 106h37l-7 35h-27l-8-35-9-24h-16"/>
+            <path d="M234 151h25"/>
+            <circle cx="238" cy="169" r="5"/>
+            <circle cx="257" cy="169" r="5"/>
+          </svg>
+          <p class="auth-brand-footer">Your trusted store for everyday essentials <span aria-hidden="true">•</span> Fast delivery <span aria-hidden="true">•</span> Secure checkout</p>
+        </section>
+        <section class="auth-panel" id="authPanel" aria-live="polite">
+          <button class="icon-close auth-close" type="button" onclick="closeModal()" aria-label="Close dialog">×</button>
+          <div id="authPanelContent"></div>
+        </section>
+      </div>
+      <div class="modal-content" id="modalContent">
+        <div class="modal-heading"><h2 id="modalTitle"></h2><button class="icon-close" onclick="closeModal()" aria-label="Close dialog">×</button></div>
+        <div id="modalBody"></div>
+      </div>
     </div>
   </div>
 
@@ -103,72 +131,6 @@
   <script src="js/supabase-config.js"></script>
   <script src="js/supabase.js"></script>
   <script src="js/app.js"></script>
-  <script>
-    let authMode = 'login';
-    async function showAuth(mode='login'){
-      if(!supabaseUser) authMode = mode;
-      let profile = null;
-      if(useSupabase && supabaseUser){
-        try{
-          profile = await dbGetProfile();
-        }catch(error){ console.error('Could not load account profile:', error); }
-      }
-      const avatarUrl = profile?.avatar_url || supabaseUser?.user_metadata?.avatar_url || '';
-      document.getElementById('modalTitle').textContent = useSupabase ? (supabaseUser ? 'My Account' : authMode === 'signup' ? 'Create your account' : 'Welcome back') : 'Account';
-      document.getElementById('modalBody').innerHTML = !useSupabase
-        ? '<p>Supabase is not connected. Check <b>.env.local</b> and start the app with <code>node server.js</code>.</p>'
-        : supabaseUser
-        ? `<div class="account-profile"><img class="profile-avatar" src="${escapeHtml(avatarUrl)}" alt="Profile photo" ${avatarUrl ? '' : 'hidden'} onerror="this.hidden=true"><p><b>${escapeHtml(profile?.full_name || supabaseUser.user_metadata?.full_name || supabaseUser.email)}</b><br><span class="muted">${escapeHtml(supabaseUser.email)}</span></p></div><form class="profile-photo-form" onsubmit="uploadProfilePhoto(event)"><label for="profilePhoto">Profile picture</label><input id="profilePhoto" name="photo" type="file" accept="image/*" required><p class="form-message" id="profilePhotoMessage" role="status"></p><button class="checkout-button" type="submit">Save picture</button></form><p><button class="footer-account" onclick="signOut().catch(error=>alert(error.message))">Log Out</button></p>`
-        : authMode === 'signup'
-        ? `<form class="auth-form" onsubmit="handleAuthSubmit(event)"><label>Full name<input name="full_name" autocomplete="name" required maxlength="120"></label><label>Email<input name="email" type="email" autocomplete="email" required></label><label>Phone number<input name="phone" type="tel" autocomplete="tel" placeholder="+263771234567" pattern="\\+[1-9][0-9]{7,14}" title="Include country code, e.g. +263771234567" required></label><label>Password<input name="password" type="password" autocomplete="new-password" minlength="8" required></label><label>Confirm password<input name="confirm_password" type="password" autocomplete="new-password" minlength="8" required></label><p class="form-message" id="authMessage" role="status" aria-live="polite"></p><button class="checkout-button" type="submit">Create account</button></form><p class="auth-switch">Already have an account? <button onclick="showAuth('login')">Log in</button></p>`
-        : `<form class="auth-form" onsubmit="handleAuthSubmit(event)"><label>Email<input name="email" type="email" autocomplete="email" required></label><label>Phone number<input name="phone" type="tel" autocomplete="tel" placeholder="+263771234567" pattern="\\+[1-9][0-9]{7,14}" title="Include country code, e.g. +263771234567" required></label><label>Password<input name="password" type="password" autocomplete="current-password" required></label><p class="form-message" id="authMessage" role="status" aria-live="polite"></p><button class="checkout-button" type="submit">Continue</button></form><p class="auth-switch">Don't have an account? <button onclick="showAuth('signup')">Sign up</button></p>`;
-      document.getElementById('modal').classList.add('show');
-    }
-    async function handleAuthSubmit(event){
-      event.preventDefault();
-      const form = event.currentTarget;
-      const button = form.querySelector('button[type="submit"]');
-      const message = document.getElementById('authMessage');
-      const email = form.elements.email.value.trim();
-      const phone = form.elements.phone.value.trim();
-      button.disabled = true;
-      message.textContent = 'Please wait…';
-      try{
-        if(!/^\+[1-9]\d{7,14}$/.test(phone)) throw new Error('Enter a valid phone number with country code.');
-        if(authMode === 'signup'){
-          const password = form.elements.password.value;
-          if(password !== form.elements.confirm_password.value) throw new Error('Passwords do not match.');
-          const result = await signUp(email, password, form.elements.full_name.value.trim(), phone);
-          if(result.confirmationRequired){
-            message.textContent = 'Account created. Check your email to confirm, then log in.';
-            button.disabled = false;
-            return;
-          }
-          accountDisplayName = form.elements.full_name.value.trim();
-        }else{
-          const result = await signIn(email, phone, form.elements.password.value);
-          if(result.isAdmin) return;
-        }
-        closeModal();
-        updateAccountHeader();
-        if(pendingCheckout){
-          pendingCheckout = false;
-          await checkout();
-        }else if(authMode === 'signup'){
-          showAuth();
-        }
-      }catch(error){
-        console.error('Account sign-in failed:', error);
-        const detail = error.message || 'Could not complete sign in. Please try again.';
-        message.textContent = /invalid login credentials/i.test(detail)
-          ? 'Incorrect email or password.'
-          : /already registered|already exists/i.test(detail)
-          ? 'An account with this email already exists. Log in instead.'
-          : detail;
-        button.disabled = false;
-      }
-    }
-  </script>
 </body>
 </html>
 

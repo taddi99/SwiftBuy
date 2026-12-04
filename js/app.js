@@ -5,6 +5,7 @@ let currentProduct = null;
 let pendingCheckout = false;
 let accountDisplayName = '';
 let currentInvoice = null;
+let authMode = 'login';
 const $ = selector => document.querySelector(selector);
 const money = amount => '$' + Number(amount || 0).toFixed(2);
 const escapeHtml = value => String(value ?? '').replace(/[&<>"']/g, char => ({
@@ -182,6 +183,7 @@ function openCart(){ $('#drawer').classList.add('open'); $('#overlay').classList
 function closeCart(){ $('#drawer').classList.remove('open'); $('#overlay').classList.remove('show'); }
 
 function openProduct(id){
+  prepareStandardModal();
   currentProduct = findProduct(id);
   if(!currentProduct) return;
   const product = currentProduct;
@@ -201,7 +203,105 @@ function openProduct(id){
 
 function closeModal(){ $('#modal').classList.remove('show'); }
 
+function prepareStandardModal(){
+  $('#modalBox').classList.remove('auth-modal');
+  $('#authSplit').hidden = true;
+  $('#modalContent').hidden = false;
+}
+
+async function showAuth(mode='login'){
+  if(!supabaseUser) authMode = mode;
+  let profile = null;
+  if(useSupabase && supabaseUser){
+    try{
+      profile = await dbGetProfile();
+    }catch(error){
+      console.error('Could not load account profile:', error);
+    }
+  }
+  const avatarUrl = profile?.avatar_url || supabaseUser?.user_metadata?.avatar_url || '';
+  const content = !useSupabase
+    ? '<h1>Welcome Back</h1><p class="auth-subtitle">Sign in to continue to SwiftBuy</p><p class="form-message auth-message">Supabase is not connected. Check <b>.env.local</b> and start the app with <code>node server.js</code>.</p>'
+    : supabaseUser
+    ? `<h1>My Account</h1><div class="account-profile"><img class="profile-avatar" src="${escapeHtml(avatarUrl)}" alt="Profile photo" ${avatarUrl ? '' : 'hidden'} onerror="this.hidden=true"><p><b>${escapeHtml(profile?.full_name || supabaseUser.user_metadata?.full_name || supabaseUser.email)}</b><br><span class="muted">${escapeHtml(supabaseUser.email)}</span></p></div><form class="profile-photo-form" onsubmit="uploadProfilePhoto(event)"><label for="profilePhoto">Profile picture</label><input id="profilePhoto" name="photo" type="file" accept="image/*" required><p class="form-message" id="profilePhotoMessage" role="status"></p><button class="checkout-button" type="submit">Save picture</button></form><button class="footer-account" onclick="signOut().catch(error=>alert(error.message))">Log Out</button>`
+    : authMode === 'signup'
+    ? `<h1>Create your account</h1><p class="auth-subtitle">Join SwiftBuy in seconds</p><form class="auth-form" onsubmit="handleAuthSubmit(event)"><label>Full Name<input name="full_name" type="text" autocomplete="name" placeholder="Your full name" maxlength="120" required></label><label>Email<input name="email" type="email" autocomplete="email" placeholder="you@example.com" required></label><label>Phone Number<input name="phone" type="tel" autocomplete="tel" placeholder="+263771234567" pattern="\\+[1-9][0-9]{7,14}" title="Include country code, e.g. +263771234567" required></label><label>Password<span class="auth-password-wrap"><input id="authPassword" name="password" type="password" autocomplete="new-password" placeholder="••••••••" minlength="8" required><button class="password-toggle" type="button" aria-label="Show password" aria-pressed="false" onclick="toggleAuthPassword('authPassword',this)">${passwordEyeIcon()}</button></span></label><label>Confirm Password<span class="auth-password-wrap"><input id="authConfirmPassword" name="confirm_password" type="password" autocomplete="new-password" placeholder="••••••••" minlength="8" required><button class="password-toggle" type="button" aria-label="Show password" aria-pressed="false" onclick="toggleAuthPassword('authConfirmPassword',this)">${passwordEyeIcon()}</button></span></label><p class="form-message auth-message" id="authMessage" role="status" aria-live="polite"></p><button class="auth-submit" type="submit">Create account</button></form><p class="auth-switch">Already have an account? <button type="button" onclick="showAuth('login')">Log in</button></p>`
+    : `<h1>Welcome Back</h1><p class="auth-subtitle">Sign in to continue to SwiftBuy</p><form class="auth-form" onsubmit="handleAuthSubmit(event)"><label>Email<input name="email" type="email" autocomplete="email" placeholder="you@example.com" required></label><label>Phone Number<input name="phone" type="tel" autocomplete="tel" placeholder="+263771234567" pattern="\\+[1-9][0-9]{7,14}" title="Include country code, e.g. +263771234567" required></label><label>Password<span class="auth-password-wrap"><input id="authPassword" name="password" type="password" autocomplete="current-password" placeholder="••••••••" required><button class="password-toggle" type="button" aria-label="Show password" aria-pressed="false" onclick="toggleAuthPassword('authPassword',this)">${passwordEyeIcon()}</button></span></label><p class="form-message auth-message" id="authMessage" role="status" aria-live="polite"></p><button class="auth-submit" type="submit">Continue</button></form><div class="auth-divider"><span>or</span></div><button class="google-button" type="button" onclick="showGoogleAuthNotice()"><span class="google-mark" aria-hidden="true">G</span>or continue with Google</button><p class="auth-switch">Don't have an account? <button type="button" onclick="showAuth('signup')">Sign up</button></p>`;
+  $('#authPanelContent').innerHTML = content;
+  $('#modalBox').classList.add('auth-modal');
+  $('#modalContent').hidden = true;
+  $('#authSplit').hidden = false;
+  $('#modal').classList.add('show');
+}
+
+function passwordEyeIcon(){
+  return '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>';
+}
+
+function toggleAuthPassword(id, button){
+  const input = document.getElementById(id);
+  if(!input) return;
+  const showing = input.type === 'password';
+  input.type = showing ? 'text' : 'password';
+  button.setAttribute('aria-label', showing ? 'Hide password' : 'Show password');
+  button.setAttribute('aria-pressed', String(showing));
+}
+
+function showGoogleAuthNotice(){
+  const message = $('#authMessage');
+  if(message) message.textContent = 'Google sign-in is not configured for this store yet. Use email, phone number, and password.';
+}
+
+async function handleAuthSubmit(event){
+  event.preventDefault();
+  const form = event.currentTarget;
+  const button = form.querySelector('button[type="submit"]');
+  const message = $('#authMessage');
+  const email = form.elements.email.value.trim();
+  const phone = form.elements.phone.value.trim();
+  button.disabled = true;
+  message.textContent = 'Please wait…';
+  try{
+    if(!/^\+[1-9]\d{7,14}$/.test(phone)) throw new Error('Enter a valid phone number with country code.');
+    if(authMode === 'signup'){
+      const password = form.elements.password.value;
+      if(password !== form.elements.confirm_password.value) throw new Error('Passwords do not match.');
+      const fullName = form.elements.full_name.value.trim();
+      const result = await signUp(email, password, fullName, phone);
+      if(result.confirmationRequired){
+        message.textContent = 'Account created. Check your email to confirm, then log in.';
+        button.disabled = false;
+        return;
+      }
+      accountDisplayName = fullName;
+    }else{
+      const result = await signIn(email, phone, form.elements.password.value);
+      if(result.isAdmin) return;
+    }
+    closeModal();
+    updateAccountHeader();
+    if(pendingCheckout){
+      pendingCheckout = false;
+      await checkout();
+    }else if(authMode === 'signup'){
+      showAuth();
+    }
+  }catch(error){
+    console.error('Account sign-in failed:', error);
+    const detail = error.message || 'Could not complete sign in. Please try again.';
+    message.textContent = /email and phone number do not match|phone number does not match/i.test(detail)
+      ? 'Phone number does not match this email.'
+      : /invalid login credentials/i.test(detail)
+      ? 'Incorrect email or password.'
+      : /already registered|already exists/i.test(detail)
+      ? 'An account with this email already exists. Log in instead.'
+      : detail;
+    button.disabled = false;
+  }
+}
+
 function showWishlist(){
+  prepareStandardModal();
   const savedProducts = products.filter(product => wishlist.some(id => Number(id) === Number(product.id)));
   $('#modalTitle').textContent = 'Your wishlist';
   $('#modalBody').innerHTML = savedProducts.length ? savedProducts.map(product => `
@@ -239,6 +339,7 @@ async function uploadProfilePhoto(event){
 async function checkout(){
   if(!cart.some(item => findProduct(item.id))) return alert('Your bag is empty');
   if(!useSupabase){
+    prepareStandardModal();
     $('#modalTitle').textContent = 'Sign in required';
     $('#modalBody').innerHTML = '<p>Sign-in and checkout are unavailable until Supabase is configured.</p>';
     $('#modal').classList.add('show');
@@ -262,6 +363,7 @@ async function checkout(){
   const promo = ($('#promoInput').value || '').trim().toUpperCase();
   const discount = promo === 'SWIFT10' ? subtotal * 0.1 : 0;
   const shipping = subtotal - discount >= 75 ? 0 : 6.99;
+  prepareStandardModal();
   $('#modalTitle').textContent = 'Checkout';
   $('#modalBody').innerHTML = `
     <div class="checkout-items">${items.map(item => `<div class="checkout-line"><span>${escapeHtml(item.product.name)} × ${item.qty}</span><b>${money(item.product.price * item.qty)}</b></div>`).join('')}</div>
