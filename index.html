@@ -19,7 +19,7 @@
       <div class="nav-actions">
         <button class="action-button" onclick="showWishlist()"><span aria-hidden="true">♡</span> Wishlist <span id="wishCount">(0)</span></button>
         <button class="bag-button" onclick="openCart()"><span aria-hidden="true">▣</span> Bag <span class="bag-count" id="cartCount">0</span></button>
-        <span id="headerUser" class="header-user" hidden></span>
+        <span id="headerUser" class="header-user" aria-live="polite" hidden></span>
         <button id="headerLogout" class="header-logout" onclick="signOut().catch(error=>alert(error.message))" hidden>Logout</button>
         <button class="account-button" onclick="showAuth()" aria-label="Account">♙</button>
       </div>

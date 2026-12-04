@@ -63,4 +63,4 @@ Checkout requires an authenticated customer. Logged-in users get their cart/wish
 ## Promo / shipping (same as before)
 - Code `SWIFT10` = 10% off. Free shipping on orders of $75 or more, else $6.99.
 
-Customer account deletion is intentionally not exposed in the browser: deleting Auth users requires a trusted server-side Admin API and must never use a service-role key in the storefront.
+Customer account deletion uses an admin-only database function; it removes the Auth profile and shopping cart while retaining historical orders, invoices, and payment records. No service-role key is exposed to the browser.

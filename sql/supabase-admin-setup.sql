@@ -23,8 +23,37 @@ as $$
   );
 $$;
 
+update public.profiles p
+set role = 'admin'
+from public.store_admins a
+where a.user_id = p.id and p.role <> 'admin';
+
 revoke all on function public.is_store_admin() from public;
 grant execute on function public.is_store_admin() to authenticated;
+
+create or replace function public.admin_delete_customer(p_user_id uuid)
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  if not (select public.is_store_admin()) then
+    raise exception 'Admin access required.';
+  end if;
+  if p_user_id = (select auth.uid()) then
+    raise exception 'You cannot delete the account you are signed in with.';
+  end if;
+  if not exists (
+    select 1 from public.profiles where id = p_user_id and role = 'customer'
+  ) then
+    raise exception 'Customer account not found.';
+  end if;
+  delete from auth.users where id = p_user_id;
+end;
+$$;
+revoke all on function public.admin_delete_customer(uuid) from public;
+grant execute on function public.admin_delete_customer(uuid) to authenticated;
 
 grant insert, update, delete on public.products to authenticated;
 grant usage, select on sequence public.products_id_seq to authenticated;

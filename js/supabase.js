@@ -210,6 +210,11 @@ async function dbAdminUpdateCustomer(id, profile){
   const { error } = await supabaseClient.from('profiles').update(profile).eq('id',id).eq('role','customer');
   if(error) throw error;
 }
+async function dbAdminDeleteCustomer(id){
+  if(!isStoreAdmin) throw new Error('Admin access required.');
+  const { error } = await supabaseClient.rpc('admin_delete_customer',{p_user_id:id});
+  if(error) throw error;
+}
 async function dbAdminDeleteOrder(id){
   if(!isStoreAdmin) throw new Error('Admin access required.');
   const { error } = await supabaseClient.from('orders').delete().eq('id',id);

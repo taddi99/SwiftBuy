@@ -84,8 +84,9 @@ function renderCustomers(){
       <td><button class="table-link">${adminHtml(customer.full_name || 'Customer')}</button></td>
       <td>${adminHtml(customer.email)}</td><td>${adminHtml(customer.phone || '—')}</td>
       <td>${totals.count}</td><td>${adminMoney(totals.spent)}</td>
-      <td>${new Date(customer.created_at).toLocaleDateString()}</td></tr>`;
-  }).join('') || '<tr><td colspan="6" class="table-empty">No customers found.</td></tr>';
+      <td>${new Date(customer.created_at).toLocaleDateString()}</td>
+      <td><button class="danger-button" data-delete-customer="${adminHtml(customer.id)}">Delete</button></td></tr>`;
+  }).join('') || '<tr><td colspan="7" class="table-empty">No customers found.</td></tr>';
 }
 
 function renderCustomerDetail(userId){
@@ -248,7 +249,13 @@ function attachAdminHandlers(){
   ['recordSearch','recordFrom','recordTo'].forEach(id => document.getElementById(id).addEventListener('input',renderRecords));
 
   document.getElementById('customerRows').addEventListener('click',event => {
+    const remove = event.target.closest('[data-delete-customer]');
     const row = event.target.closest('[data-customer]');
+    if(remove){
+      event.stopPropagation();
+      deleteAdminCustomer(remove.dataset.deleteCustomer);
+      return;
+    }
     if(row) renderCustomerDetail(row.dataset.customer);
   });
   document.getElementById('customerRows').addEventListener('keydown',event => {
@@ -411,6 +418,18 @@ async function deleteAdminPayment(id){
   }catch(error){
     console.error('Could not delete payment record:',error);
     if(adminStatus) adminStatus.textContent = 'Could not delete payment: ' + error.message;
+  }
+}
+async function deleteAdminCustomer(id){
+  if(!confirm('Delete this customer account? Their cart and profile will be removed; order and invoice history will be retained.')) return;
+  try{
+    await dbAdminDeleteCustomer(id);
+    await loadAdminData();
+    document.getElementById('customerDetail').hidden = true;
+    if(adminStatus) adminStatus.textContent = 'Customer account deleted. Historical orders and invoices were retained.';
+  }catch(error){
+    console.error('Could not delete customer:',error);
+    if(adminStatus) adminStatus.textContent = 'Could not delete customer: ' + error.message;
   }
 }
 async function adminSignOut(){

@@ -66,19 +66,6 @@ begin
   end if;
 end
 $$;
-do $$
-begin
-  if not exists (
-    select 1 from pg_constraint
-    where conname = 'profiles_phone_format_check'
-      and conrelid = 'public.profiles'::regclass
-  ) then
-    alter table public.profiles add constraint profiles_phone_format_check
-      check (phone is null or phone ~ '^\+[1-9][0-9]{7,14}$');
-  end if;
-end
-$$;
-
 create or replace function public.prevent_profile_role_change()
 returns trigger
 language plpgsql
@@ -91,6 +78,24 @@ begin
   return new;
 end;
 $$;
+create or replace function public.validate_profile_phone()
+returns trigger
+language plpgsql
+set search_path = ''
+as $$
+begin
+  if new.phone is not null and new.phone !~ '^\+[1-9][0-9]{7,14}$'
+     and (tg_op = 'INSERT' or new.phone is distinct from old.phone) then
+    raise exception 'Enter a valid phone number with country code.';
+  end if;
+  return new;
+end;
+$$;
+drop trigger if exists profiles_validate_phone on public.profiles;
+create trigger profiles_validate_phone
+  before insert or update of phone on public.profiles
+  for each row execute function public.validate_profile_phone();
+
 drop trigger if exists profiles_prevent_role_change on public.profiles;
 create trigger profiles_prevent_role_change
   before update on public.profiles
@@ -175,10 +180,12 @@ create table if not exists public.orders (
   discount numeric(10,2) not null default 0,
   shipping numeric(10,2) not null default 0,
   total numeric(10,2) not null default 0,
+  stock_reserved boolean not null default false,
   status text default 'pending' check (status in ('pending','processing','paid','shipped','delivered','cancelled')),
   created_at timestamptz default now()
 );
 alter table public.orders add column if not exists invoice_number text;
+alter table public.orders add column if not exists stock_reserved boolean not null default false;
 update public.orders set invoice_number = 'INV-' || order_number where invoice_number is null;
 create unique index if not exists orders_invoice_number_key on public.orders(invoice_number);
 alter table public.orders alter column invoice_number set not null;
@@ -197,13 +204,17 @@ create table if not exists public.order_items (
 create table if not exists public.payments (
   id bigint generated always as identity primary key,
   order_id bigint not null references public.orders(id) on delete cascade,
-  user_id uuid not null references auth.users(id) on delete cascade,
+  user_id uuid references auth.users(id) on delete set null,
   payment_method text not null check (payment_method in ('Ecocash','Pay on Delivery')),
   amount numeric(10,2) not null check (amount >= 0),
   status text not null default 'pending' check (status in ('pending','paid','failed')),
   reference text,
   created_at timestamptz not null default now()
 );
+alter table public.payments alter column user_id drop not null;
+alter table public.payments drop constraint if exists payments_user_id_fkey;
+alter table public.payments add constraint payments_user_id_fkey
+  foreign key (user_id) references auth.users(id) on delete set null;
 
 create or replace function public.sync_cancelled_order_stock()
 returns trigger
@@ -214,7 +225,7 @@ declare
   line record;
 begin
   if tg_op = 'DELETE' then
-    if old.status <> 'cancelled' then
+    if old.stock_reserved then
       for line in
         select product_id, qty from public.order_items
         where order_id = old.id and product_id is not null
@@ -225,14 +236,15 @@ begin
     return old;
   end if;
 
-  if old.status is distinct from new.status and new.status = 'cancelled' and old.status <> 'cancelled' then
+  if old.status is distinct from new.status and new.status = 'cancelled' and old.status <> 'cancelled' and old.stock_reserved then
     for line in
       select product_id, qty from public.order_items
       where order_id = old.id and product_id is not null
     loop
       update public.products set stock = stock + line.qty where id = line.product_id;
     end loop;
-  elsif old.status = 'cancelled' and new.status <> 'cancelled' then
+    new.stock_reserved := false;
+  elsif old.status = 'cancelled' and new.status <> 'cancelled' and not old.stock_reserved then
     for line in
       select product_id, qty from public.order_items
       where order_id = old.id and product_id is not null
@@ -243,6 +255,7 @@ begin
         raise exception 'Insufficient stock to reopen this order.';
       end if;
     end loop;
+    new.stock_reserved := true;
   end if;
   return new;
 end;
@@ -386,7 +399,9 @@ begin
   loop
     product_id := (item ->> 'product_id')::bigint;
     item_qty := (item ->> 'qty')::integer;
-    if item_qty < 1 then raise exception 'Invalid product quantity.'; end if;
+    if product_id is null or item_qty is null or item_qty < 1 then
+      raise exception 'Invalid product quantity.';
+    end if;
     select * into product_row from public.products
       where id = product_id and is_active = true;
     if not found then raise exception 'A product in your cart is no longer available.'; end if;
@@ -404,12 +419,12 @@ begin
 
   insert into public.orders (
     order_number, invoice_number, user_id, customer_name, email, address, city,
-    phone, payment_method, promo_code, subtotal, discount, shipping, total, status
+    phone, payment_method, promo_code, subtotal, discount, shipping, total, stock_reserved, status
   ) values (
     order_number, invoice_number, current_user_id, customer_name, customer_email,
     trim(p_address), nullif(trim(p_city), ''), p_phone, p_payment_method,
     nullif(upper(trim(coalesce(p_promo_code, ''))), ''), subtotal, discount,
-    shipping, order_total, 'pending'
+    shipping, order_total, true, 'pending'
   ) returning id into order_id;
 
   for item in select value from jsonb_array_elements(p_items)

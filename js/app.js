@@ -83,12 +83,10 @@ function render(){
 function updateAccountHeader(){
   const name = $('#headerUser');
   const logout = $('#headerLogout');
-  const account = $('.account-button');
-  if(!name || !logout || !account) return;
+  if(!name || !logout) return;
   const signedIn = Boolean(useSupabase && supabaseUser);
   name.hidden = !signedIn;
   logout.hidden = !signedIn;
-  account.hidden = signedIn;
   name.textContent = signedIn ? accountDisplayName || supabaseUser.user_metadata?.full_name || supabaseUser.email : '';
 }
 
@@ -273,7 +271,7 @@ async function checkout(){
       <div class="row"><label>City<input name="city" required maxlength="100" autocomplete="address-level2" value="${escapeHtml(profile?.city || '')}"></label><label>Phone number<input name="phone" type="tel" required pattern="\\+[1-9][0-9]{7,14}" title="Use a valid international format, for example +263771234567" autocomplete="tel" value="${escapeHtml(profile?.phone || '')}"></label></div>
       <label>Payment method<select name="payment" required><option>Ecocash</option><option>Pay on Delivery</option></select></label>
       <p class="form-message" id="checkoutMessage" role="status" aria-live="polite"></p>
-      <button class="checkout-button" style="width:100%">Place order · ${money(subtotal-discount+shipping)}</button>
+      <button class="checkout-button" type="submit" style="width:100%">Place order · ${money(subtotal-discount+shipping)}</button>
     </form>`;
   $('#modal').classList.add('show');
 }
@@ -330,9 +328,9 @@ function invoiceMarkup(invoice){
 }
 function showInvoice(invoice){
   $('#modalTitle').textContent = 'Order confirmed';
-  const invoiceText = `Invoice ${invoice.invoice_number || invoice.order_number}\\nOrder #${invoice.order_number}\\nDate: ${new Date(invoice.created_at).toLocaleString()}\\nCustomer: ${invoice.customer_name}\\nEmail: ${invoice.email}\\nPhone: ${invoice.phone}\\nItems: ${invoice.items.map(item => `${item.product_name} x ${item.qty} @ ${money(item.unit_price)}`).join('; ')}\\nDelivery fee: ${money(invoice.shipping)}\\nTotal: ${money(invoice.total)}\\nPayment: ${invoice.payment_method}`;
+  const invoiceText = `Invoice ${invoice.invoice_number || invoice.order_number}\nOrder #${invoice.order_number}\nDate: ${new Date(invoice.created_at).toLocaleString()}\nCustomer: ${invoice.customer_name}\nEmail: ${invoice.email}\nPhone: ${invoice.phone}\nItems: ${invoice.items.map(item => `${item.product_name} x ${item.qty} @ ${money(item.unit_price)}`).join('; ')}\nDelivery fee: ${money(invoice.shipping)}\nTotal: ${money(invoice.total)}\nPayment: ${invoice.payment_method}`;
   const phone = invoice.phone.replace(/\D/g,'');
-  const whatsappText = `Hello ${invoice.customer_name}, Thank you for your order from SwiftBuy. Order #${invoice.order_number} - Total: ${money(invoice.total)}. Your invoice is attached / below:\\n${invoiceText}`;
+  const whatsappText = `Hello ${invoice.customer_name}, Thank you for your order from SwiftBuy. Order #${invoice.order_number} - Total: ${money(invoice.total)}. Your invoice is attached / below:\n${invoiceText}`;
   const whatsappUrl = `https://wa.me/${phone}?text=${encodeURIComponent(whatsappText)}`;
   $('#modalBody').innerHTML = `${invoiceMarkup(invoice)}<div class="invoice-actions"><button class="checkout-button" onclick="downloadInvoice()">Download / Print invoice</button><a class="checkout-button whatsapp-button" href="${whatsappUrl}" target="_blank" rel="noopener noreferrer">Send Invoice to WhatsApp</a></div><button class="footer-account" onclick="closeModal();closeCart()">Continue shopping</button>`;
   $('#modal').classList.add('show');
