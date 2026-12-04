@@ -1,5 +1,6 @@
 -- Run in Supabase SQL Editor after tadiwachirinda2@gmail.com has signed up in Supabase Auth.
--- This grants product-management access to that account and is safe to rerun.
+-- This promotes the existing Auth account to admin and is safe to rerun.
+-- Create/invite the Auth user in Supabase first; do not store a password in SQL.
 
 do $$
 declare
@@ -19,10 +20,11 @@ begin
   values (admin_user_id)
   on conflict (user_id) do nothing;
 
-  insert into public.profiles(id, email, full_name)
-  values (admin_user_id, 'tadiwachirinda2@gmail.com', 'Tadiwanashe Chirinda')
+  insert into public.profiles(id, email, full_name, role)
+  values (admin_user_id, 'tadiwachirinda2@gmail.com', 'Tadiwanashe Chirinda', 'admin')
   on conflict (id) do update
     set email = excluded.email,
-        full_name = excluded.full_name;
+        full_name = excluded.full_name,
+        role = 'admin';
 end
 $$;

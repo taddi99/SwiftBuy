@@ -17,8 +17,9 @@ set search_path = ''
 as $$
   select exists (
     select 1
-    from public.store_admins
-    where user_id = (select auth.uid())
+    from public.profiles
+    where id = (select auth.uid())
+      and role = 'admin'
   );
 $$;
 
@@ -48,6 +49,101 @@ drop policy if exists "products admin delete" on public.products;
 create policy "products admin delete"
   on public.products for delete to authenticated
   using ((select public.is_store_admin()));
+
+drop policy if exists "profiles admin read" on public.profiles;
+create policy "profiles admin read"
+  on public.profiles for select to authenticated
+  using ((select public.is_store_admin()));
+
+drop policy if exists "profiles admin update" on public.profiles;
+create policy "profiles admin update"
+  on public.profiles for update to authenticated
+  using ((select public.is_store_admin()))
+  with check ((select public.is_store_admin()));
+
+drop policy if exists "orders admin read" on public.orders;
+create policy "orders admin read"
+  on public.orders for select to authenticated
+  using ((select public.is_store_admin()));
+
+drop policy if exists "orders admin update" on public.orders;
+create policy "orders admin update"
+  on public.orders for update to authenticated
+  using ((select public.is_store_admin()))
+  with check ((select public.is_store_admin()));
+
+drop policy if exists "orders admin delete" on public.orders;
+create policy "orders admin delete"
+  on public.orders for delete to authenticated
+  using ((select public.is_store_admin()));
+
+drop policy if exists "order items admin read" on public.order_items;
+create policy "order items admin read"
+  on public.order_items for select to authenticated
+  using ((select public.is_store_admin()));
+
+drop policy if exists "order items admin update" on public.order_items;
+create policy "order items admin update"
+  on public.order_items for update to authenticated
+  using ((select public.is_store_admin()))
+  with check ((select public.is_store_admin()));
+
+drop policy if exists "order items admin delete" on public.order_items;
+create policy "order items admin delete"
+  on public.order_items for delete to authenticated
+  using ((select public.is_store_admin()));
+
+drop policy if exists "payments admin read" on public.payments;
+create policy "payments admin read"
+  on public.payments for select to authenticated
+  using ((select public.is_store_admin()));
+
+drop policy if exists "payments admin update" on public.payments;
+create policy "payments admin update"
+  on public.payments for update to authenticated
+  using ((select public.is_store_admin()))
+  with check ((select public.is_store_admin()));
+
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values ('product-images', 'product-images', true, 10485760, array['image/jpeg','image/png','image/webp','image/gif'])
+on conflict (id) do update set
+  public = excluded.public,
+  file_size_limit = excluded.file_size_limit,
+  allowed_mime_types = excluded.allowed_mime_types;
+
+drop policy if exists "Product images are publicly readable" on storage.objects;
+create policy "Product images are publicly readable"
+  on storage.objects for select
+  using (bucket_id = 'product-images');
+drop policy if exists "Admins upload product images" on storage.objects;
+create policy "Admins upload product images"
+  on storage.objects for insert to authenticated
+  with check (
+    bucket_id = 'product-images'
+    and (storage.foldername(name))[1] = (select auth.uid())::text
+    and (select public.is_store_admin())
+  );
+drop policy if exists "Admins update product images" on storage.objects;
+create policy "Admins update product images"
+  on storage.objects for update to authenticated
+  using (
+    bucket_id = 'product-images'
+    and (storage.foldername(name))[1] = (select auth.uid())::text
+    and (select public.is_store_admin())
+  )
+  with check (
+    bucket_id = 'product-images'
+    and (storage.foldername(name))[1] = (select auth.uid())::text
+    and (select public.is_store_admin())
+  );
+drop policy if exists "Admins delete product images" on storage.objects;
+create policy "Admins delete product images"
+  on storage.objects for delete to authenticated
+  using (
+    bucket_id = 'product-images'
+    and (storage.foldername(name))[1] = (select auth.uid())::text
+    and (select public.is_store_admin())
+  );
 
 -- After creating the tadiwachirinda2@gmail.com Supabase Auth account, run
 -- sql/grant-admin.sql in the SQL Editor to grant product-entry access.

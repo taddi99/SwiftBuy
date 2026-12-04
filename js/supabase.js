@@ -24,7 +24,7 @@ async function initSupabase(){
 async function dbGetProducts(){
   const { data, error } = await supabaseClient.from('products').select('*').eq('is_active', true).order('id');
   if(error) throw error;
-  return data.map(p=>({ id:p.id, name:p.name, cat:p.category, price:Number(p.price), old:Number(p.old_price||p.price), rating:Number(p.rating||4.5), reviews:p.reviews||0, image_url:p.image_url||'', desc:p.description||'', stock:p.stock }));
+  return data.map(p=>({ id:p.id, name:p.name, cat:p.category, price:Number(p.price), old:Number(p.old_price||p.price), rating:Number(p.rating||4.5), reviews:p.reviews||0, image_url:p.image_url||'', desc:p.description||'', stock:p.stock, colors:p.colors||[], sizes:p.sizes||[] }));
 }
 
 // --- Cart (DB when logged in, localStorage as guest fallback) ---
@@ -71,9 +71,7 @@ async function dbIsStoreAdmin(){
   return data === true;
 }
 async function dbGetAdminProducts(){
-  const { data, error } = await supabaseClient.from('products').select('*').order('created_at', {ascending:false});
-  if(error) throw error;
-  return data || [];
+  return dbSelectAll('products', '*', 'created_at');
 }
 async function dbCreateProduct(product){
   if(!isStoreAdmin) throw new Error('You do not have permission to add products.');
@@ -81,11 +79,35 @@ async function dbCreateProduct(product){
   if(error) throw error;
   return data.id;
 }
+async function dbUpdateProduct(id, product){
+  if(!isStoreAdmin) throw new Error('You do not have permission to edit products.');
+  const { error } = await supabaseClient.from('products').update(product).eq('id', id);
+  if(error) throw error;
+}
+async function dbDeleteProduct(id){
+  if(!isStoreAdmin) throw new Error('You do not have permission to delete products.');
+  const { error } = await supabaseClient.from('products').delete().eq('id', id);
+  if(error) throw error;
+}
+async function dbUploadProductImage(file){
+  if(!isStoreAdmin) throw new Error('You do not have permission to upload product images.');
+  const extensions = {'image/jpeg':'jpg','image/png':'png','image/webp':'webp','image/gif':'gif'};
+  if(!extensions[file.type]) throw new Error('Choose a JPG, PNG, WebP, or GIF image.');
+  if(file.size > 10 * 1024 * 1024) throw new Error('Product image must be 10 MB or smaller.');
+  const path = `${supabaseUser.id}/${crypto.randomUUID()}.${extensions[file.type]}`;
+  const { error } = await supabaseClient.storage.from('product-images').upload(path, file, {
+    cacheControl:'3600', contentType:file.type, upsert:false
+  });
+  if(error) throw error;
+  return supabaseClient.storage.from('product-images').getPublicUrl(path).data.publicUrl;
+}
 
 // --- Account profile ---
 async function dbGetProfile(){
   if(!supabaseUser) return null;
-  const { data, error } = await supabaseClient.from('profiles').select('avatar_url').eq('id', supabaseUser.id).maybeSingle();
+  const { data, error } = await supabaseClient.from('profiles')
+    .select('id,email,full_name,phone,address,city,avatar_url,role,created_at')
+    .eq('id', supabaseUser.id).maybeSingle();
   if(error) throw error;
   return data;
 }
@@ -113,33 +135,116 @@ async function dbUploadAvatar(file){
 
 // --- Orders ---
 async function dbCreateOrder({customer, totals, items}){
-  const orderNumber = 'SB-'+Math.floor(100000+Math.random()*900000);
-  const { data: order, error } = await supabaseClient.from('orders').insert({
-    order_number: orderNumber, user_id: supabaseUser?.id || null,
-    customer_name: customer.name, email: customer.email, address: customer.address,
-    city: customer.city, phone: customer.phone, payment_method: customer.payment,
-    promo_code: customer.promo || null, subtotal: totals.subtotal, discount: totals.discount,
-    shipping: totals.shipping, total: totals.total, status:'pending'
-  }).select().single();
+  if(!supabaseUser) throw new Error('Sign in before placing an order.');
+  const { data: orderId, error } = await supabaseClient.rpc('place_order', {
+    p_address:customer.address,
+    p_city:customer.city,
+    p_phone:customer.phone,
+    p_payment_method:customer.payment,
+    p_promo_code:customer.promo || '',
+    p_items:items.map(item => ({product_id:item.product.id,qty:item.qty}))
+  });
   if(error) throw error;
-  const rows = items.map(i=>({ order_id: order.id, product_id: i.product.id, product_name: i.product.name, unit_price: i.product.price, qty: i.qty }));
-  const { error: e2 } = await supabaseClient.from('order_items').insert(rows);
-  if(e2) throw e2;
-  return orderNumber;
+  return dbGetOrderInvoice(orderId);
+}
+async function dbGetOrderInvoice(orderId){
+  const [{ data: order, error: orderError }, { data: items, error: itemError }] = await Promise.all([
+    supabaseClient.from('orders').select('*').eq('id', orderId).single(),
+    supabaseClient.from('order_items').select('*').eq('order_id', orderId).order('id')
+  ]);
+  if(orderError) throw orderError;
+  if(itemError) throw itemError;
+  return {...order, items:items||[]};
+}
+
+async function dbSelectAll(table, columns='*', orderBy='created_at'){
+  const rows = [];
+  const pageSize = 1000;
+  for(let offset=0;;offset+=pageSize){
+    const { data, error } = await supabaseClient.from(table).select(columns).order(orderBy, {ascending:false}).range(offset, offset+pageSize-1);
+    if(error) throw error;
+    rows.push(...(data||[]));
+    if(!data || data.length < pageSize) return rows;
+  }
+}
+async function dbAdminGetCustomers(){
+  if(!isStoreAdmin) throw new Error('Admin access required.');
+  const { data, error } = await supabaseClient.from('profiles').select('*').eq('role','customer').order('created_at', {ascending:false});
+  if(error) throw error;
+  return data||[];
+}
+async function dbAdminGetOrders(){
+  if(!isStoreAdmin) throw new Error('Admin access required.');
+  return dbSelectAll('orders');
+}
+async function dbAdminGetOrderItems(){
+  if(!isStoreAdmin) throw new Error('Admin access required.');
+  const { data, error } = await supabaseClient.from('order_items').select('*').order('id');
+  if(error) throw error;
+  return data||[];
+}
+async function dbAdminGetPayments(){
+  if(!isStoreAdmin) throw new Error('Admin access required.');
+  return dbSelectAll('payments');
+}
+async function dbAdminSetOrderStatus(id, status){
+  if(!isStoreAdmin) throw new Error('Admin access required.');
+  const { error } = await supabaseClient.from('orders').update({status}).eq('id',id);
+  if(error) throw error;
+}
+async function dbAdminSetPaymentStatus(id, status){
+  if(!isStoreAdmin) throw new Error('Admin access required.');
+  const { error } = await supabaseClient.from('payments').update({status}).eq('id',id);
+  if(error) throw error;
+}
+async function dbAdminDeleteOrder(id){
+  if(!isStoreAdmin) throw new Error('Admin access required.');
+  const { error } = await supabaseClient.from('orders').delete().eq('id',id);
+  if(error) throw error;
 }
 
 // --- Auth ---
-async function signUp(email, password, fullName){
-  const { error } = await supabaseClient.auth.signUp({ email, password, options:{ data:{ full_name: fullName } } });
-  if(error) alert(error.message); else alert('Check your email to confirm, then log in.');
+async function signUp(email, password, fullName, phone){
+  const { data, error } = await supabaseClient.auth.signUp({
+    email, password, options:{data:{full_name:fullName,phone}}
+  });
+  if(error) throw error;
+  supabaseUser = data.user;
+  return {confirmationRequired:!data.session};
 }
-async function signIn(email, password){
-  const { error } = await supabaseClient.auth.signInWithPassword({ email, password });
-  if(error) alert(error.message);
+async function signIn(email, phone, password){
+  const { data, error } = await supabaseClient.auth.signInWithPassword({email,password});
+  if(error) throw error;
+  supabaseUser = data.user;
+  try{
+    const profile = await dbGetProfile();
+    if(!profile || profile.phone !== phone){
+      await supabaseClient.auth.signOut();
+      supabaseUser = null;
+      throw new Error('The email and phone number do not match our records.');
+    }
+    isStoreAdmin = await dbIsStoreAdmin();
+    if(isStoreAdmin){
+      location.assign('admin.html');
+      return {isAdmin:true};
+    }
+    return {isAdmin:false};
+  }catch(error){
+    if(supabaseUser){
+      await supabaseClient.auth.signOut();
+      supabaseUser = null;
+    }
+    throw error;
+  }
 }
 async function signOut(){
   const { error } = await supabaseClient.auth.signOut();
-  if(error){ alert(error.message); return; }
+  if(error) throw error;
+  supabaseUser = null;
+  isStoreAdmin = false;
   location.reload();
 }
-async function syncFromSupabase(){ /* called on auth change — app.js re-loads cart/wishlist */ if(window.reloadShopData) window.reloadShopData(); }
+async function syncFromSupabase(){
+  if(window.reloadShopData) await window.reloadShopData();
+  if(window.updateAccountHeader) window.updateAccountHeader();
+}
