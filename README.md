@@ -6,15 +6,14 @@ Responsive storefront with a local product catalogue and optional Supabase-backe
 ```
 swiftbuy-supabase/
 ├── index.html            # Main storefront
-├── admin-login.html      # Admin-only sign-in
-├── admin.html            # Admin product dashboard
+├── admin.html            # Role-protected store dashboard
 ├── css/style.css         # All styling
 ├── js/
 │   ├── products.js       # Demo fallback catalogue (used if Supabase not configured)
 │   ├── supabase-config.js# Loads public Supabase config from the local server
-│   ├── supabase.js       # DB layer: products, cart, wishlist, orders, profiles, auth
-│   ├── app.js            # Cart, wishlist, filters, checkout and profile photo
-│   └── admin.js          # Admin sign-in and dashboard
+│   ├── supabase.js       # DB layer: auth, profiles, orders, payments, products
+│   ├── app.js            # Storefront, cart, required sign-in, checkout and invoice
+│   └── admin.js          # Customer, order, product and payment dashboard
 ├── server.js             # Local static server and public Supabase config endpoint
 ├── api/config.js         # Vercel function for public Supabase config
 ├── sql/
@@ -29,13 +28,15 @@ swiftbuy-supabase/
 
 ## Setup — 5 minutes
 1. Go to https://supabase.com/dashboard > New Project (free) > note the DB password.
-2. In **SQL Editor**, run `sql/supabase-schema.sql`, then run `sql/supabase-admin-setup.sql`. If your database was already set up, run both again to add the avatar storage and admin dashboard policies.
+2. In **SQL Editor**, run `sql/supabase-schema.sql`, then run `sql/supabase-admin-setup.sql`. Rerun both scripts after upgrading an existing project.
 3. Optionally run `sql/supabase-products-seed.sql` to add the starter catalog with Unsplash photos. Product names, prices, and stock are sample values; verify them before selling.
 4. Ensure `.env.local` contains `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`. Never put a secret or service_role key in this file.
 5. Start the app with `node server.js` and open `http://127.0.0.1:8000`. The local server reads `.env.local`, exposes only the public URL and publishable key through `/api/config`, and blocks access to dotfiles.
-6. In the storefront, click **Account > Sign Up** and create the `tadiwachirinda2@gmail.com` account. Enter your password in the sign-up form; don't save it in project files. Confirm the email if required.
-7. In the Supabase SQL Editor, run `sql/grant-admin.sql`. It grants admin access and saves the full name to the profile. Visit **Admin sign in** from the Account dialog (or open `/admin-login.html`) and sign in with that approved account. Successful sign-in opens the separate admin dashboard where products can be added.
-8. Signed-in customers can upload a profile picture from **Account > Profile picture**. The SQL setup creates an `avatars` bucket with a 5 MB image limit and per-user upload permissions.
+6. Create the intended admin account through the normal **Sign up** form using its email, a country-code phone number, and a password. Confirm the email if required. The password is never stored in the repository.
+7. Run `sql/grant-admin.sql` in the SQL Editor to set that account's `profiles.role` to `admin`. The configured seed email is `tadiwachirinda2@gmail.com`. This promotes an existing Auth user; create/invite it through Supabase Auth first because SQL must not manufacture or store a user's password. If the seed account has no phone in its profile, set its `profiles.phone` to a valid E.164 number before signing in.
+8. Customers and admins use the same sign-in form. Admin accounts are redirected to `/admin.html`; that page checks the profile role and sends non-admins back to the store.
+9. Customers must sign in before checkout. Orders are inserted atomically using current product prices and stock, with invoice and payment records saved in Supabase. Ecocash selection is recorded as pending; connect a payment provider separately to process real Ecocash transactions.
+10. Profile pictures and admin product uploads use separate Supabase Storage buckets with owner/admin policies.
 
 ## Vercel
 Set `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` in the Vercel project's Environment Variables. `api/config.js` serves only these public values to the storefront; `.env.local` is local-only and is not deployed. The optional starter catalog must be run separately in the Supabase SQL Editor.
@@ -46,23 +47,20 @@ Set `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` in the
 | products in `products.js` | `products` table, fetched with `dbGetProducts()` |
 | cart in localStorage | `cart_items` per user, synced on every change |
 | wishlist in localStorage | `wishlist_items` per user |
-| fake order number | `orders` + `order_items` rows, real order_number |
-| no login | Supabase Auth (email/password), profile auto-created |
+| fake order number | `orders` + `order_items` rows with invoice numbers and payment records |
+| no login | Supabase Auth (email/password) with required E.164 phone and profile |
 
-Guest checkout still works: orders insert with `user_id = null`. Logged-in users get their cart/wishlist saved across devices.
+Checkout requires an authenticated customer. Logged-in users get their cart/wishlist saved across devices.
 
 ## RLS notes
-- Products: public read (active only).
-- Product inserts and edits: approved admin accounts only, managed through `store_admins`.
-- Cart/wishlist/profiles: only the owner (`auth.uid() = user_id`).
-- Profile photos: publicly readable for display; each user can upload or replace only their own avatar.
-- Orders: anyone can insert, users can only read their own.
-- If you get "row-level security" errors, check you ran both SQL files and added your signed-in account to `store_admins`.
+- Products: public read (active only); admin CRUD is gated by `profiles.role = 'admin'`.
+- Profiles: customers can read/update their own profile; admins can read and edit customer details. A database trigger prevents role escalation through the public client.
+- Cart/wishlist and payments: only the owner can read or change their cart/wishlist; payments are created with orders and visible to their owner or admins.
+- Orders: created through the authenticated `place_order` function, which validates stock and prices; customers can read only their own orders and admins can manage all orders.
+- Avatars are publicly readable for display; uploads are limited to the owner's folder. Product images are public for the storefront and uploads are admin-only.
+- If you get an RLS error, verify both SQL setup files have been run and the intended Auth user has `profiles.role = 'admin'`.
 
 ## Promo / shipping (same as before)
 - Code `SWIFT10` = 10% off. Free shipping on orders of $75 or more, else $6.99.
 
-## Next steps you can ask for
-- Product editing and deletion in the admin dashboard
-- Order history page ("My Orders")
-- Stock decrement on checkout + low-stock alerts
+Customer account deletion is intentionally not exposed in the browser: deleting Auth users requires a trusted server-side Admin API and must never use a service-role key in the storefront.
