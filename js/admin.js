@@ -171,7 +171,7 @@ function renderRecords(){
     return `<tr><td>${adminHtml(order?.order_number)}</td><td>${adminHtml(order?.customer_name)}</td>
       <td>${adminHtml(payment.payment_method)}</td><td>${adminMoney(payment.amount)}</td>
       <td><select class="status-select" data-payment-status="${Number(payment.id)}">${paymentStatuses.map(status => `<option value="${status}" ${status===payment.status?'selected':''}>${status[0].toUpperCase()+status.slice(1)}</option>`).join('')}</select></td>
-      <td>${new Date(payment.created_at).toLocaleDateString()}</td></tr>`;
+      <td>${new Date(payment.created_at).toLocaleDateString()}</td>
       <td><button class="danger-button" data-delete-payment="${Number(payment.id)}">Delete</button></td></tr>`;
   }).join('') || '<tr><td colspan="7" class="table-empty">No payments found.</td></tr>';
   const customers = adminCustomers.filter(customer =>
@@ -252,6 +252,9 @@ function attachAdminHandlers(){
   document.getElementById('customerRows').addEventListener('keydown',event => {
     if(event.key === 'Enter' && event.target.matches('[data-customer]')) renderCustomerDetail(event.target.dataset.customer);
   });
+  document.getElementById('customerDetail').addEventListener('submit',event => {
+    if(event.target.id === 'customerEditForm') saveAdminCustomer(event);
+  });
   document.getElementById('productRows').addEventListener('click',event => {
     const edit = event.target.closest('[data-edit-product]');
     const remove = event.target.closest('[data-delete-product]');
@@ -261,8 +264,10 @@ function attachAdminHandlers(){
   document.addEventListener('click',event => {
     const invoice = event.target.closest('[data-open-order]');
     const remove = event.target.closest('[data-delete-order]');
+    const removePayment = event.target.closest('[data-delete-payment]');
     if(invoice) openOrderInvoice(Number(invoice.dataset.openOrder));
     if(remove) deleteAdminOrder(Number(remove.dataset.deleteOrder));
+    if(removePayment) deleteAdminPayment(Number(removePayment.dataset.deletePayment));
   });
   document.addEventListener('change',event => {
     const orderStatus = event.target.closest('[data-order-status]');
@@ -358,6 +363,52 @@ async function deleteAdminOrder(id){
   }catch(error){
     console.error('Could not delete order:',error);
     if(adminStatus) adminStatus.textContent = 'Could not delete order: ' + error.message;
+  }
+}
+async function saveAdminCustomer(event){
+  event.preventDefault();
+  const form = event.currentTarget;
+  const message = document.getElementById('customerEditMessage');
+  const button = form.querySelector('button[type="submit"]');
+  if(!/^\+[1-9]\d{7,14}$/.test(form.elements.phone.value.trim())){
+    message.textContent = 'Enter a valid phone number with country code.';
+    return;
+  }
+  button.disabled = true;
+  message.textContent = 'Saving customer…';
+  try{
+    const id = form.dataset.customerId;
+    await dbAdminUpdateCustomer(id,{
+      full_name:form.elements.full_name.value.trim(),
+      phone:form.elements.phone.value.trim(),
+      address:form.elements.address.value.trim(),
+      city:form.elements.city.value.trim()
+    });
+    const customer = adminCustomers.find(row => row.id === id);
+    if(customer) Object.assign(customer,{
+      full_name:form.elements.full_name.value.trim(),
+      phone:form.elements.phone.value.trim(),
+      address:form.elements.address.value.trim(),
+      city:form.elements.city.value.trim()
+    });
+    renderCustomers();
+    renderCustomerDetail(id);
+    if(adminStatus) adminStatus.textContent = 'Customer profile updated.';
+  }catch(error){
+    console.error('Could not update customer profile:',error);
+    message.textContent = 'Could not save customer: ' + error.message;
+    button.disabled = false;
+  }
+}
+async function deleteAdminPayment(id){
+  if(!confirm('Delete this payment record?')) return;
+  try{
+    await dbAdminDeletePayment(id);
+    await loadAdminData();
+    if(adminStatus) adminStatus.textContent = 'Payment record deleted.';
+  }catch(error){
+    console.error('Could not delete payment record:',error);
+    if(adminStatus) adminStatus.textContent = 'Could not delete payment: ' + error.message;
   }
 }
 async function adminSignOut(){
