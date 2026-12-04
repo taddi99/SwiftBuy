@@ -377,4 +377,4 @@ revoke all on function public.place_order(text, text, text, text, text, jsonb) f
 grant execute on function public.place_order(text, text, text, text, text, jsonb) to authenticated;
 
 revoke insert, update, delete on public.orders, public.order_items, public.payments from anon, authenticated;
-grant select on public.orders, public.order_items, public.paymen
+grant select on public.orders, public.order_items, public.payments to authenticated;
