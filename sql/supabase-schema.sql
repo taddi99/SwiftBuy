@@ -136,7 +136,11 @@ select
   u.id,
   u.email,
   coalesce(u.raw_user_meta_data ->> 'full_name', ''),
-  u.raw_user_meta_data ->> 'phone',
+  case
+    when u.raw_user_meta_data ->> 'phone' ~ '^\+[1-9][0-9]{7,14}$'
+      then u.raw_user_meta_data ->> 'phone'
+    else null
+  end,
   'customer'
 from auth.users u
 on conflict (id) do update set

@@ -22,7 +22,12 @@ begin
 
   insert into public.profiles(id, email, full_name, phone, role)
   select admin_user_id, 'tadiwachirinda2@gmail.com', 'Tadiwanashe Chirinda',
-         raw_user_meta_data ->> 'phone', 'admin'
+         case
+           when raw_user_meta_data ->> 'phone' ~ '^\+[1-9][0-9]{7,14}$'
+             then raw_user_meta_data ->> 'phone'
+           else null
+         end,
+         'admin'
     from auth.users
    where id = admin_user_id
   on conflict (id) do update
