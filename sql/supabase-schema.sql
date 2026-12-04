@@ -17,9 +17,13 @@ create table if not exists public.products (
   image_url text,
   description text,
   stock int default 100,
+  colors text[] not null default '{}',
+  sizes text[] not null default '{}',
   is_active boolean default true,
   created_at timestamptz default now()
 );
+alter table public.products add column if not exists colors text[] not null default '{}';
+alter table public.products add column if not exists sizes text[] not null default '{}';
 
 -- 3) Profiles (1 row per auth user)
 create table if not exists public.profiles (
@@ -30,9 +34,69 @@ create table if not exists public.profiles (
   address text,
   city text,
   avatar_url text,
+  role text not null default 'customer' check (role in ('customer','admin')),
   created_at timestamptz default now()
 );
 alter table public.profiles add column if not exists avatar_url text;
+alter table public.profiles add column if not exists phone text;
+alter table public.profiles add column if not exists role text not null default 'customer';
+
+create or replace function public.prevent_profile_role_change()
+returns trigger
+language plpgsql
+set search_path = ''
+as $$
+begin
+  if new.role is distinct from old.role and (select auth.uid()) is not null then
+    raise exception 'Profile role can only be changed by a database administrator.';
+  end if;
+  return new;
+end;
+$$;
+drop trigger if exists profiles_prevent_role_change on public.profiles;
+create trigger profiles_prevent_role_change
+  before update on public.profiles
+  for each row execute function public.prevent_profile_role_change();
+
+create or replace function public.handle_new_auth_user()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  insert into public.profiles (id, email, full_name, phone, role)
+  values (
+    new.id,
+    new.email,
+    coalesce(new.raw_user_meta_data ->> 'full_name', ''),
+    new.raw_user_meta_data ->> 'phone',
+    'customer'
+  )
+  on conflict (id) do update set
+    email = excluded.email,
+    full_name = coalesce(nullif(excluded.full_name, ''), public.profiles.full_name),
+    phone = coalesce(excluded.phone, public.profiles.phone);
+  return new;
+end;
+$$;
+drop trigger if exists on_auth_user_created on auth.users;
+create trigger on_auth_user_created
+  after insert on auth.users
+  for each row execute function public.handle_new_auth_user();
+
+insert into public.profiles (id, email, full_name, phone, role)
+select
+  u.id,
+  u.email,
+  coalesce(u.raw_user_meta_data ->> 'full_name', ''),
+  u.raw_user_meta_data ->> 'phone',
+  'customer'
+from auth.users u
+on conflict (id) do update set
+  email = excluded.email,
+  full_name = coalesce(nullif(excluded.full_name, ''), public.profiles.full_name),
+  phone = coalesce(excluded.phone, public.profiles.phone);
 
 -- 4) Cart (persisted per user, replaces localStorage)
 create table if not exists public.cart_items (
@@ -57,6 +121,7 @@ create table if not exists public.wishlist_items (
 create table if not exists public.orders (
   id bigint generated always as identity primary key,
   order_number text not null unique,
+  invoice_number text unique,
   user_id uuid references auth.users(id) on delete set null,
   customer_name text not null,
   email text not null,
@@ -69,9 +134,16 @@ create table if not exists public.orders (
   discount numeric(10,2) not null default 0,
   shipping numeric(10,2) not null default 0,
   total numeric(10,2) not null default 0,
-  status text default 'pending' check (status in ('pending','paid','shipped','delivered','cancelled')),
+  status text default 'pending' check (status in ('pending','processing','paid','shipped','delivered','cancelled')),
   created_at timestamptz default now()
 );
+alter table public.orders add column if not exists invoice_number text;
+update public.orders set invoice_number = 'INV-' || order_number where invoice_number is null;
+create unique index if not exists orders_invoice_number_key on public.orders(invoice_number);
+alter table public.orders alter column invoice_number set not null;
+alter table public.orders drop constraint if exists orders_status_check;
+alter table public.orders add constraint orders_status_check
+  check (status in ('pending','processing','paid','shipped','delivered','cancelled'));
 create table if not exists public.order_items (
   id bigint generated always as identity primary key,
   order_id bigint not null references public.orders(id) on delete cascade,
@@ -81,6 +153,16 @@ create table if not exists public.order_items (
   qty int not null,
   created_at timestamptz default now()
 );
+create table if not exists public.payments (
+  id bigint generated always as identity primary key,
+  order_id bigint not null references public.orders(id) on delete cascade,
+  user_id uuid not null references auth.users(id) on delete cascade,
+  payment_method text not null check (payment_method in ('Ecocash','Pay on Delivery')),
+  amount numeric(10,2) not null check (amount >= 0),
+  status text not null default 'pending' check (status in ('pending','paid','failed')),
+  reference text,
+  created_at timestamptz not null default now()
+);
 
 -- 7) Row Level Security
 alter table public.products enable row level security;
@@ -89,6 +171,7 @@ alter table public.cart_items enable row level security;
 alter table public.wishlist_items enable row level security;
 alter table public.orders enable row level security;
 alter table public.order_items enable row level security;
+alter table public.payments enable row level security;
 
 -- Products: everyone can read active products
 drop policy if exists "products read" on public.products;
@@ -100,9 +183,16 @@ create policy "own cart" on public.cart_items for all using (auth.uid() = user_i
 drop policy if exists "own wishlist" on public.wishlist_items;
 create policy "own wishlist" on public.wishlist_items for all using (auth.uid() = user_id) with check (auth.uid() = user_id);
 
--- Profiles: only own
+-- Profiles: users can read and update their own record; role changes are blocked by a trigger.
 drop policy if exists "own profile" on public.profiles;
-create policy "own profile" on public.profiles for all using (auth.uid() = id) with check (auth.uid() = id);
+drop policy if exists "profiles own select" on public.profiles;
+drop policy if exists "profiles own insert" on public.profiles;
+drop policy if exists "profiles own update" on public.profiles;
+create policy "profiles own select" on public.profiles for select to authenticated using (auth.uid() = id);
+create policy "profiles own insert" on public.profiles for insert to authenticated
+  with check (auth.uid() = id and role = 'customer');
+create policy "profiles own update" on public.profiles for update to authenticated
+  using (auth.uid() = id) with check (auth.uid() = id);
 
 -- Profile photos are public to display, but each signed-in user can manage only their own files.
 insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
@@ -132,7 +222,8 @@ create policy "Users delete their own avatar"
 
 -- Orders: anyone can create (guest checkout), users see their own, anon sees none after insert
 drop policy if exists "orders insert" on public.orders;
-create policy "orders insert" on public.orders for insert with check (true);
+create policy "orders insert" on public.orders for insert to authenticated
+  with check (auth.uid() = user_id);
 drop policy if exists "orders read own" on public.orders;
 create policy "orders read own" on public.orders for select using (auth.uid() = user_id);
 drop policy if exists "order items insert" on public.order_items;
@@ -141,3 +232,115 @@ drop policy if exists "order items read" on public.order_items;
 create policy "order items read" on public.order_items for select using (
   exists (select 1 from public.orders o where o.id = order_id and o.user_id = auth.uid())
 );
+
+drop policy if exists "payments read own" on public.payments;
+create policy "payments read own" on public.payments for select to authenticated
+  using (auth.uid() = user_id);
+
+-- Orders are created atomically from active products, not from client-submitted prices.
+create or replace function public.place_order(
+  p_address text,
+  p_city text,
+  p_phone text,
+  p_payment_method text,
+  p_promo_code text,
+  p_items jsonb
+)
+returns bigint
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  current_user_id uuid := (select auth.uid());
+  customer_name text;
+  customer_email text;
+  item jsonb;
+  product_row public.products%rowtype;
+  product_id bigint;
+  item_qty integer;
+  order_id bigint;
+  order_number text := 'SB-' || upper(substr(replace(gen_random_uuid()::text, '-', ''), 1, 10));
+  invoice_number text := 'INV-' || upper(substr(replace(gen_random_uuid()::text, '-', ''), 1, 10));
+  subtotal numeric(10,2) := 0;
+  discount numeric(10,2) := 0;
+  shipping numeric(10,2) := 0;
+  order_total numeric(10,2) := 0;
+begin
+  if current_user_id is null then
+    raise exception 'Please sign in before placing an order.';
+  end if;
+  if nullif(trim(p_address), '') is null then
+    raise exception 'Delivery address is required.';
+  end if;
+  if p_phone !~ '^\+[1-9][0-9]{7,14}$' then
+    raise exception 'Enter a valid phone number with country code.';
+  end if;
+  if p_payment_method not in ('Ecocash', 'Pay on Delivery') then
+    raise exception 'Choose Ecocash or Pay on Delivery.';
+  end if;
+  if jsonb_typeof(p_items) <> 'array' or jsonb_array_length(p_items) = 0 then
+    raise exception 'Your cart is empty.';
+  end if;
+
+  select p.full_name, p.email into customer_name, customer_email
+  from public.profiles p where p.id = current_user_id;
+  if not found then
+    raise exception 'Your account profile is missing. Please sign out and sign in again.';
+  end if;
+
+  for item in select value from jsonb_array_elements(p_items)
+  loop
+    product_id := (item ->> 'product_id')::bigint;
+    item_qty := (item ->> 'qty')::integer;
+    if item_qty < 1 then raise exception 'Invalid product quantity.'; end if;
+    select * into product_row from public.products
+      where id = product_id and is_active = true;
+    if not found then raise exception 'A product in your cart is no longer available.'; end if;
+    if product_row.stock < item_qty then
+      raise exception 'Insufficient stock for %.', product_row.name;
+    end if;
+    subtotal := subtotal + product_row.price * item_qty;
+  end loop;
+
+  if upper(trim(coalesce(p_promo_code, ''))) = 'SWIFT10' then
+    discount := round(subtotal * 0.10, 2);
+  end if;
+  if subtotal - discount < 75 then shipping := 6.99; end if;
+  order_total := subtotal - discount + shipping;
+
+  insert into public.orders (
+    order_number, invoice_number, user_id, customer_name, email, address, city,
+    phone, payment_method, promo_code, subtotal, discount, shipping, total, status
+  ) values (
+    order_number, invoice_number, current_user_id, customer_name, customer_email,
+    trim(p_address), nullif(trim(p_city), ''), p_phone, p_payment_method,
+    nullif(upper(trim(coalesce(p_promo_code, ''))), ''), subtotal, discount,
+    shipping, order_total, 'pending'
+  ) returning id into order_id;
+
+  for item in select value from jsonb_array_elements(p_items)
+  loop
+    product_id := (item ->> 'product_id')::bigint;
+    item_qty := (item ->> 'qty')::integer;
+    select * into product_row from public.products
+      where id = product_id and is_active = true for update;
+    if not found or product_row.stock < item_qty then
+      raise exception 'Product stock changed while placing your order.';
+    end if;
+    insert into public.order_items (order_id, product_id, product_name, unit_price, qty)
+    values (order_id, product_id, product_row.name, product_row.price, item_qty);
+    update public.products set stock = stock - item_qty where id = product_id;
+  end loop;
+
+  insert into public.payments (order_id, user_id, payment_method, amount, status)
+  values (order_id, current_user_id, p_payment_method, order_total, 'pending');
+
+  return order_id;
+end;
+$$;
+revoke all on function public.place_order(text, text, text, text, text, jsonb) from public;
+grant execute on function public.place_order(text, text, text, text, text, jsonb) to authenticated;
+
+revoke insert, update, delete on public.orders, public.order_items, public.payments from anon, authenticated;
+grant select on public.orders, public.order_items, public.payments to authenticated;
