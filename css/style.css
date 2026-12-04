@@ -125,7 +125,6 @@ a{color:inherit;text-decoration:none}
 .profile-photo-form label{font-size:13px;font-weight:700}
 .profile-photo-form input{font-size:13px}
 .profile-photo-form .form-message{min-height:16px;margin:0;color:#a52a1c;font-size:12px}
-.admin-link{display:block;width:max-content;margin:12px auto;text-align:center;line-height:42px}
 .admin-page{min-height:100vh;background:#fff8ec}
 .admin-header{padding:18px 0;background:#fff;border-bottom:1px solid #eee4d8}
 .admin-header-inner{display:flex;align-items:center;justify-content:space-between;gap:16px}
@@ -145,12 +144,6 @@ a{color:inherit;text-decoration:none}
 .admin-product-info{flex:1;min-width:0}
 .admin-product-info strong,.admin-product-info span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .admin-product-info span{margin-top:4px;color:#797168;font-size:12px}
-.admin-login-box{width:min(420px,calc(100% - 32px));margin:12vh auto;padding:26px;border:1px solid #eee3d7;border-radius:20px;background:#fff}
-.admin-login-box h1{margin:0 0 8px;font-family:"Playfair Display",Georgia,serif}
-.admin-login-box p{color:#797168}
-.admin-login-box form{display:grid;gap:8px}
-.admin-login-box .form-message{min-height:18px;color:#a52a1c;font-size:13px}
-.admin-login-box button:disabled{opacity:.6;cursor:wait}
 .promo-button{width:100%;height:38px;border:1px solid #ded2c5;border-radius:10px;background:#fff;font-weight:700}
 .cart-summary p{display:flex;justify-content:space-between;margin:12px 0;color:#777067;font-size:13px}
 .cart-summary p b{color:#171411}
@@ -230,6 +223,10 @@ a{color:inherit;text-decoration:none}
 .admin-product-image{width:48px;height:48px;border-radius:9px;object-fit:cover;background:#f4e9de}
 .admin-detail{margin-top:18px;padding-top:16px;border-top:1px solid #eee4d8}
 .admin-detail .admin-panel-heading{margin-bottom:8px}
+.customer-edit-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin:12px 0 20px}
+.customer-edit-form label{display:grid;gap:2px;color:#554d45;font-size:12px;font-weight:700}
+.customer-edit-form input{min-height:38px;padding:8px 10px;border:1px solid #e6dbcf;border-radius:9px}
+.customer-edit-form button,.customer-edit-form .form-message{align-self:center}
 .admin-product-editor{max-width:780px}
 .product-admin-form{display:grid;gap:10px}
 .product-admin-form label{display:block;color:#554d45;font-size:13px;font-weight:700}
@@ -257,4 +254,5 @@ a{color:inherit;text-decoration:none}
   .admin-filters{width:100%}
   .admin-filters input{flex:1 1 130px}
   .invoice-actions{flex-direction:column}
+  .customer-edit-form{grid-template-columns:1fr}
 }

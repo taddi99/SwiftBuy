@@ -154,4 +154,4 @@ create policy "Admins delete product images"
   );
 
 -- After creating the tadiwachirinda2@gmail.com Supabase Auth account, run
--- sql/grant-admin.sql in the SQL Editor to grant product-entry access.
+-- sql/grant-admin.sql in the SQL Editor to set profiles.role = 'admin'.

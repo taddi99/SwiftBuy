@@ -249,14 +249,16 @@ create policy "Users delete their own avatar"
   on storage.objects for delete to authenticated
   using (bucket_id = 'avatars' and (storage.foldername(name))[1] = (select auth.uid())::text);
 
--- Orders: anyone can create (guest checkout), users see their own, anon sees none after insert
+-- Authenticated customers can read their own orders; order creation uses place_order().
 drop policy if exists "orders insert" on public.orders;
 create policy "orders insert" on public.orders for insert to authenticated
   with check (auth.uid() = user_id);
 drop policy if exists "orders read own" on public.orders;
 create policy "orders read own" on public.orders for select using (auth.uid() = user_id);
 drop policy if exists "order items insert" on public.order_items;
-create policy "order items insert" on public.order_items for insert with check (true);
+create policy "order items insert" on public.order_items for insert to authenticated with check (
+  exists (select 1 from public.orders o where o.id = order_id and o.user_id = auth.uid())
+);
 drop policy if exists "order items read" on public.order_items;
 create policy "order items read" on public.order_items for select using (
   exists (select 1 from public.orders o where o.id = order_id and o.user_id = auth.uid())
@@ -289,8 +291,8 @@ declare
   product_id bigint;
   item_qty integer;
   order_id bigint;
-  order_number text := 'SB-' || upper(substr(replace(gen_random_uuid()::text, '-', ''), 1, 10));
-  invoice_number text := 'INV-' || upper(substr(replace(gen_random_uuid()::text, '-', ''), 1, 10));
+  order_number text := 'SB-' || upper(substr(replace(pg_catalog.gen_random_uuid()::text, '-', ''), 1, 10));
+  invoice_number text := 'INV-' || upper(substr(replace(pg_catalog.gen_random_uuid()::text, '-', ''), 1, 10));
   subtotal numeric(10,2) := 0;
   discount numeric(10,2) := 0;
   shipping numeric(10,2) := 0;
@@ -375,4 +377,4 @@ revoke all on function public.place_order(text, text, text, text, text, jsonb) f
 grant execute on function public.place_order(text, text, text, text, text, jsonb) to authenticated;
 
 revoke insert, update, delete on public.orders, public.order_items, public.payments from anon, authenticated;
-grant select on public.orders, public.order_items, public.payments to authenticated;
+grant select on public.orders, public.order_items, public.paymen

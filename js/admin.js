@@ -415,7 +415,11 @@ async function deleteAdminPayment(id){
 }
 async function adminSignOut(){
   try{
-    await signOut();
+    const { error } = await supabaseClient.auth.signOut();
+    if(error) throw error;
+    supabaseUser = null;
+    isStoreAdmin = false;
+    location.replace('index.html');
   }catch(error){
     console.error('Could not sign out:',error);
     if(adminStatus) adminStatus.textContent = 'Could not sign out: ' + error.message;
