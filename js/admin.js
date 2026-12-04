@@ -51,6 +51,12 @@ if(adminLoginForm){
     button.disabled = true;
     message.textContent = 'Checking account…';
     try{
+      await adminInitPromise;
+      if(!useSupabase) throw new Error('Supabase is not configured for this store.');
+      if(supabaseUser && isStoreAdmin){
+        location.replace('admin.html');
+        return;
+      }
       const { error } = await supabaseClient.auth.signInWithPassword({
         email:form.elements.email.value.trim(),
         password:form.elements.password.value
@@ -136,4 +142,4 @@ async function adminSignOut(){
   location.replace('admin-login.html');
 }
 
-initializeAdminPage();
+const adminInitPromise = initializeAdminPage();

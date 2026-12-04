@@ -107,15 +107,19 @@
       let adminAccess = false;
       if(useSupabase && supabaseUser){
         try{
-          [profile, adminAccess] = await Promise.all([dbGetProfile(), dbIsStoreAdmin()]);
-          isStoreAdmin = adminAccess;
+          profile = await dbGetProfile();
         }catch(error){ console.error('Could not load account profile:', error); }
+        try{
+          adminAccess = await dbIsStoreAdmin();
+          isStoreAdmin = adminAccess;
+        }catch(error){ console.error('Could not verify store admin access:', error); }
       }
+      const avatarUrl = profile?.avatar_url || supabaseUser?.user_metadata?.avatar_url || '';
       document.getElementById('modalTitle').textContent = useSupabase ? (supabaseUser ? 'My Account' : 'Login / Sign Up') : 'Account';
       document.getElementById('modalBody').innerHTML = !useSupabase
         ? '<p>Supabase is not connected. Check <b>.env.local</b> and start the app with <code>node server.js</code>.</p>'
         : supabaseUser
-        ? `<div class="account-profile"><img class="profile-avatar" src="${escapeHtml(profile?.avatar_url || supabaseUser.user_metadata?.avatar_url || '')}" alt="Profile photo" onerror="this.hidden=true"><p>Logged in as <b>${escapeHtml(supabaseUser.email)}</b></p></div><form class="profile-photo-form" onsubmit="uploadProfilePhoto(event)"><label for="profilePhoto">Profile picture</label><input id="profilePhoto" name="photo" type="file" accept="image/*" required><p class="form-message" id="profilePhotoMessage" role="status"></p><button class="checkout-button" type="submit">Save picture</button></form>${adminAccess ? '<a class="checkout-button admin-link" href="admin.html">Open admin dashboard</a>' : ''}<p><button class="footer-account" onclick="signOut()">Log Out</button></p>`
+        ? `<div class="account-profile"><img class="profile-avatar" src="${escapeHtml(avatarUrl)}" alt="Profile photo" ${avatarUrl ? '' : 'hidden'} onerror="this.hidden=true"><p>Logged in as <b>${escapeHtml(supabaseUser.email)}</b></p></div><form class="profile-photo-form" onsubmit="uploadProfilePhoto(event)"><label for="profilePhoto">Profile picture</label><input id="profilePhoto" name="photo" type="file" accept="image/*" required><p class="form-message" id="profilePhotoMessage" role="status"></p><button class="checkout-button" type="submit">Save picture</button></form>${adminAccess ? '<a class="checkout-button admin-link" href="admin.html">Open admin dashboard</a>' : ''}<p><button class="footer-account" onclick="signOut()">Log Out</button></p>`
         : `<input id="authName" placeholder="Full name (for sign up)"><input id="authEmail" type="email" placeholder="Email"><input id="authPass" type="password" placeholder="Password"><div class="row"><button class="checkout-button" onclick="signIn(document.getElementById('authEmail').value, document.getElementById('authPass').value);closeModal()">Log In</button><button class="checkout-button" onclick="signUp(document.getElementById('authEmail').value, document.getElementById('authPass').value, document.getElementById('authName').value)">Sign Up</button></div><p><a class="footer-account" href="admin-login.html">Admin sign in</a></p>`;
       document.getElementById('modal').classList.add('show');
     }

@@ -91,7 +91,7 @@ async function dbGetProfile(){
 }
 async function dbUploadAvatar(file){
   if(!supabaseUser) throw new Error('Sign in before uploading a profile picture.');
-  if(!file.type.startsWith('image/')) throw new Error('Choose an image file.');
+  if(!['image/jpeg','image/png','image/webp','image/gif'].includes(file.type)) throw new Error('Choose a JPG, PNG, WebP, or GIF image.');
   if(file.size > 5 * 1024 * 1024) throw new Error('Image must be 5 MB or smaller.');
   const extension = file.name.split('.').pop().toLowerCase().replace(/[^a-z0-9]/g, '') || 'jpg';
   const objectPath = `${supabaseUser.id}/profile.${extension}`;
