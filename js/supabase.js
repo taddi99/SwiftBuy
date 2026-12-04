@@ -93,7 +93,7 @@ async function dbUploadAvatar(file){
   if(!supabaseUser) throw new Error('Sign in before uploading a profile picture.');
   if(!['image/jpeg','image/png','image/webp','image/gif'].includes(file.type)) throw new Error('Choose a JPG, PNG, WebP, or GIF image.');
   if(file.size > 5 * 1024 * 1024) throw new Error('Image must be 5 MB or smaller.');
-  const extension = file.name.split('.').pop().toLowerCase().replace(/[^a-z0-9]/g, '') || 'jpg';
+  const extension = {'image/jpeg':'jpg','image/png':'png','image/webp':'webp','image/gif':'gif'}[file.type];
   const objectPath = `${supabaseUser.id}/profile.${extension}`;
   const { error: uploadError } = await supabaseClient.storage.from('avatars').upload(objectPath, file, {
     cacheControl:'3600', upsert:true, contentType:file.type

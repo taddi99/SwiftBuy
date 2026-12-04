@@ -29,6 +29,8 @@ async function initializeAdminPage(){
   }catch(error){
     console.error('Could not initialize admin page:', error);
     showAdminMessage('Could not verify admin access: ' + error.message);
+    const list = document.getElementById('adminProductList');
+    if(list) list.innerHTML = '<p class="muted">Could not load products. Check your admin database setup.</p>';
   }
 }
 
@@ -105,6 +107,7 @@ if(adminProductForm){
     const form = event.currentTarget;
     const button = form.querySelector('button[type="submit"]');
     const message = document.getElementById('productFormMessage');
+    let saved = false;
     button.disabled = true;
     message.textContent = 'Saving product…';
     try{
@@ -118,6 +121,7 @@ if(adminProductForm){
         stock:Number(form.elements.stock.value),
         is_active:form.elements.is_active.checked
       });
+      saved = true;
       form.reset();
       form.elements.stock.value = 100;
       form.elements.is_active.checked = true;
@@ -125,7 +129,9 @@ if(adminProductForm){
       await refreshAdminProducts();
     }catch(error){
       console.error('Could not save product:', error);
-      message.textContent = 'Could not save product: ' + error.message;
+      message.textContent = saved
+        ? 'Product saved, but the list could not be refreshed: ' + error.message
+        : 'Could not save product: ' + error.message;
     }finally{
       button.disabled = false;
     }
