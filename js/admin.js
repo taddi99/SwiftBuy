@@ -298,7 +298,7 @@ function renderRecords(){
       <td>${Number(order?.credit_due) > 0 ? adminMoney(order.credit_due) : '—'}</td>
       <td>${statusControl}</td><td>${new Date(payment.created_at).toLocaleDateString()}</td>
       <td class="table-actions">${payment.status === 'pending' ? `<button class="secondary-button" data-mark-payment-paid="${Number(payment.id)}">Mark as Paid</button>` : ''}<button class="danger-button" data-delete-payment="${Number(payment.id)}">Delete</button></td></tr>`;
-  }).join('') || '<tr><td colspan="8" class="table-empty">No payments found.</td></tr>';
+  }).join('') || '<tr><td colspan="9" class="table-empty">No payments found.</td></tr>';
   const customers = adminCustomers.filter(customer =>
     (!query || [customer.full_name,customer.email,customer.phone].join(' ').toLowerCase().includes(query)) &&
     recordDateMatches(customer.created_at,from,to)
