@@ -7,12 +7,19 @@ Responsive storefront with a local product catalogue and optional Supabase-backe
 swiftbuy-supabase/
 ├── index.html            # Main storefront
 ├── admin.html            # Role-protected store dashboard
-├── css/style.css         # All styling
+├── invoice.html          # Owner/admin-protected order invoice
+├── reset-password.html   # Supabase recovery link and password form
+├── css/
+│   ├── style.css         # Storefront styling
+│   ├── invoice.css       # Invoice and print/PDF styling
+│   └── reset-password.css
 ├── js/
 │   ├── products.js       # Demo fallback catalogue (used if Supabase not configured)
 │   ├── supabase-config.js# Loads public Supabase config from the local server
 │   ├── supabase.js       # DB layer: auth, profiles, orders, payments, products
 │   ├── app.js            # Storefront, cart, required sign-in, checkout and invoice
+│   ├── invoice.js        # Supabase-backed invoice, PDF, print and WhatsApp actions
+│   ├── reset-password.js # Verify recovery token and update password
 │   └── admin.js          # Customer, order, product and payment dashboard
 ├── server.js             # Local static server and public Supabase config endpoint
 ├── api/config.js         # Vercel function for public Supabase config
@@ -32,12 +39,13 @@ swiftbuy-supabase/
 3. Optionally run `sql/supabase-products-seed.sql` to add the starter catalog, Avon examples, and ten new products in each category with Unsplash photos. Avon and additional category prices are samples; verify product details before selling. The script also removes the previously seeded iPhone and Samsung phone listings (but keeps tablets).
 4. Ensure `.env.local` contains `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`. Never put a secret or service_role key in this file.
 5. Start the app with `node server.js` and open `http://127.0.0.1:8000`. Do not open `index.html` directly with a `file://` URL; confirmation links need the HTTP app URL. The local server reads `.env.local`, exposes only the public URL and publishable key through `/api/config`, and blocks access to dotfiles.
-6. In Supabase **Authentication > Providers > Email**, verify email confirmation is enabled. Under **Authentication > URL Configuration**, add your storefront URL (for local development, `http://127.0.0.1:8000/index.html`) to the allowed Redirect URLs so confirmation links can return to the app. Configure custom SMTP if confirmation emails are not delivered reliably.
-7. Create the intended admin account through the normal **Sign up** form using its email, a country-code phone number, and a password. Confirm the email if required. The password is never stored in the repository.
-8. Run `sql/grant-admin.sql` in the SQL Editor to set that account's `profiles.role` to `admin`. The configured seed email is `tadiwachirinda2@gmail.com`. This promotes an existing Auth user; create/invite it through Supabase Auth first because SQL must not manufacture or store a user's password. If the seed account's phone is missing or invalid, set its `profiles.phone` to a valid E.164 number before signing in.
-9. Customers and admins use the same sign-in form. Admin accounts are redirected to `/admin.html`; that page checks the profile role and sends non-admins back to the store.
-10. Customers must sign in before checkout. Orders are inserted atomically using current product prices and stock, with invoice and payment records saved in Supabase. Ecocash selection is recorded as pending; connect a payment provider separately to process real Ecocash transactions.
-11. Profile pictures and admin product uploads use separate Supabase Storage buckets with owner/admin policies.
+6. In Supabase **Authentication > Providers > Email**, verify email confirmation is enabled. Under **Authentication > URL Configuration**, set the production Site URL and allow the storefront and reset-password routes (for local development, `http://127.0.0.1:8000/**`; for production, `https://swiftbuy-smoky.vercel.app/**`). Configure custom SMTP if confirmation or recovery emails are not delivered reliably.
+7. In **Authentication > Email Templates > Reset Password**, link directly to the recovery page using `<a href="{{ .RedirectTo }}?token_hash={{ .TokenHash }}&amp;type=recovery">Reset password</a>`. The sign-in form's **Forgot password?** action requests the email; the reset page verifies the token and updates the password.
+8. Create the intended admin account through the normal **Sign up** form using its email, a country-code phone number, and a password. Confirm the email if required. The password is never stored in the repository.
+9. Run `sql/grant-admin.sql` in the SQL Editor to set that account's `profiles.role` to `admin`. The configured seed email is `tadiwachirinda2@gmail.com`. This promotes an existing Auth user; create/invite it through Supabase Auth first because SQL must not manufacture or store a user's password. If the seed account's phone is missing or invalid, set its `profiles.phone` to a valid E.164 number before signing in.
+10. Customers and admins use the same sign-in form. Admin accounts are redirected to `/admin.html`; that page checks the profile role and sends non-admins back to the store.
+11. Customers must sign in before checkout. Orders are inserted atomically using current product prices and stock, with invoice and payment records saved in Supabase. Ecocash selection is recorded as pending; connect a payment provider separately to process real Ecocash transactions.
+12. Profile pictures and admin product uploads use separate Supabase Storage buckets with owner/admin policies.
 
 ## Vercel
 Set `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` in the Vercel project's Environment Variables. `api/config.js` serves only these public values to the storefront; `.env.local` is local-only and is not deployed. The optional starter catalog must be run separately in the Supabase SQL Editor.
