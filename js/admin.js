@@ -46,7 +46,9 @@ async function loadStorefrontSettings(){
   }catch(error){
     console.error('Could not load homepage banner settings:',error);
     Object.keys(DEFAULT_STOREFRONT_SETTINGS).forEach(key => { storefrontForm.elements[key].value = DEFAULT_STOREFRONT_SETTINGS[key]; });
-    document.getElementById('storefrontMessage').textContent = 'Could not load homepage banner settings: ' + error.message + '. Verify sql/supabase-admin-setup.sql has been run.';
+    document.getElementById('storefrontMessage').textContent = error.code === 'PGRST205'
+      ? 'Homepage banner settings are not set up in Supabase. Run sql/supabase-schema.sql and then sql/supabase-admin-setup.sql in the Supabase SQL Editor, then reload this page.'
+      : 'Could not load homepage banner settings: ' + error.message;
   }
 }
 

@@ -152,7 +152,7 @@ a{color:inherit;text-decoration:none}
 .modal-box{width:min(640px,100%);max-height:90dvh;overflow:auto;padding:22px;border-radius:20px;background:#fff8ec}
 .modal-box.auth-modal{width:min(900px,100%);max-height:90dvh;padding:0;overflow:auto;background:#fff8ec;box-shadow:0 24px 70px rgba(0,0,0,.24)}
 .auth-split[hidden],.modal-content[hidden]{display:none!important}
-.auth-split{display:grid;grid-template-columns:1fr 1fr;min-height:600px}
+.auth-split{display:grid;grid-template-columns:1fr 1fr;min-height:min(600px,90dvh)}
 .auth-brand{display:flex;flex-direction:column;align-items:flex-start;justify-content:space-between;gap:25px;padding:48px 40px 30px;border-right:1px solid #efe5d8;background:#fff8ec}
 .auth-brand-copy h2{margin:0;color:#1a1512;font-family:"DM Sans",Inter,system-ui,sans-serif;font-size:72px;font-weight:900;letter-spacing:-4px;line-height:1}
 .auth-brand-copy p{margin:14px 0 0;color:#1a1512;font-size:22px;line-height:1.35}
@@ -271,9 +271,13 @@ a{color:inherit;text-decoration:none}
 .customer-edit-form input{min-height:38px;padding:8px 10px;border:1px solid #e6dbcf;border-radius:9px}
 .customer-edit-form button,.customer-edit-form .form-message{align-self:center}
 .admin-product-editor{max-width:780px}
-.product-admin-form{display:grid;gap:10px}
+.product-admin-form{display:grid;gap:14px}
 .admin-help{margin:-7px 0 16px;color:#797168;font-size:13px}
 .product-admin-form label{display:block;color:#554d45;font-size:13px;font-weight:700}
+.product-admin-form input:not([type="checkbox"]),.product-admin-form select,.product-admin-form textarea{display:block;width:100%;min-height:42px;margin:7px 0 0;padding:10px 12px;border:1px solid #e6dbcf;border-radius:10px;background:#fff;color:#1a1512}
+.product-admin-form textarea{min-height:96px;resize:vertical}
+.product-admin-form input:focus,.product-admin-form select:focus,.product-admin-form textarea:focus{outline:2px solid rgba(255,74,36,.2);border-color:#ff4a24}
+.admin-view#storefrontView .admin-panel{max-width:900px;padding:24px;border:1px solid #eee3d7;border-radius:18px;background:#fff;box-shadow:0 12px 30px rgba(41,29,17,.05)}
 .product-admin-form .check-row{display:flex;align-items:center;gap:9px}
 .product-admin-form .check-row input{width:17px;min-height:17px;margin:0;accent-color:#ff4a24}
 .admin-form-actions{display:flex;gap:9px}
@@ -299,6 +303,7 @@ a{color:inherit;text-decoration:none}
   .admin-filters input{flex:1 1 130px}
   .invoice-actions{flex-direction:column}
   .customer-edit-form{grid-template-columns:1fr}
+  #storefrontForm .row{grid-template-columns:1fr}
 }
 @media(max-width:390px){
   .header-user{max-width:54px}

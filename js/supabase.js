@@ -246,7 +246,12 @@ async function dbAdminDeleteOrder(id){
 // --- Auth ---
 async function signUp(email, password, fullName, phone){
   const { data, error } = await supabaseClient.auth.signUp({
-    email, password, options:{data:{full_name:fullName,phone}}
+    email,
+    password,
+    options:{
+      data:{full_name:fullName,phone},
+      emailRedirectTo:new URL('./index.html',window.location.href).href
+    }
   });
   if(error) throw error;
   if(data.user && data.user.identities && data.user.identities.length === 0){
