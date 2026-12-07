@@ -250,12 +250,30 @@ function openProductForm(product=null){
   productForm.elements.sizes.value = (product?.sizes || []).join(', ');
   productForm.elements.image_url.value = product?.image_url || '';
   productForm.elements.is_active.checked = product ? product.is_active : true;
+  updateProductDiscountPreview();
   document.getElementById('productEditorTitle').textContent = product ? 'Edit product' : 'Add a product';
   document.getElementById('productMessage').textContent = '';
   editor.hidden = false;
   editor.scrollIntoView({behavior:'smooth',block:'start'});
 }
 function closeProductForm(){ document.getElementById('productEditor').hidden = true; }
+
+function updateProductDiscountPreview(){
+  const price = Number(productForm.elements.price.value);
+  const oldPrice = Number(productForm.elements.old_price.value);
+  const preview = document.getElementById('productDiscountPreview');
+  if(!productForm.elements.price.value || !productForm.elements.old_price.value){
+    preview.textContent = 'Enter a sale price and a higher old price to calculate the discount.';
+    return;
+  }
+  if(oldPrice <= price){
+    preview.textContent = 'No discount: the old price must be higher than the sale price.';
+    return;
+  }
+  const amountSaved = oldPrice - price;
+  const percentSaved = Math.round(amountSaved / oldPrice * 100);
+  preview.textContent = `Customer saves ${adminMoney(amountSaved)} (${percentSaved}% off). Storefront badge: −${percentSaved}%.`;
+}
 
 function attachAdminHandlers(){
   document.querySelectorAll('.admin-tab').forEach(button => button.addEventListener('click',() => selectAdminTab(button.dataset.tab)));
@@ -300,6 +318,8 @@ function attachAdminHandlers(){
     if(paymentStatus) updatePaymentStatus(paymentStatus);
   });
   productForm.addEventListener('submit',saveAdminProduct);
+  productForm.elements.price.addEventListener('input',updateProductDiscountPreview);
+  productForm.elements.old_price.addEventListener('input',updateProductDiscountPreview);
   storefrontForm.addEventListener('submit',saveStorefrontSettings);
 }
 

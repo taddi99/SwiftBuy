@@ -14,6 +14,9 @@ const escapeHtml = value => String(value ?? '').replace(/[&<>"']/g, char => ({
 }[char]));
 const findProduct = id => products.find(product => Number(product.id) === Number(id));
 const imageUrl = product => product.image_url || product.image || '';
+const productDiscountPercent = (price, oldPrice) => Number(oldPrice) > Number(price)
+  ? Math.round((Number(oldPrice) - Number(price)) / Number(oldPrice) * 100)
+  : 0;
 
 function renderFeaturedProduct(){
   const product = products[0];
@@ -23,7 +26,7 @@ function renderFeaturedProduct(){
       : '';
     return;
   }
-  const discount = product.old > product.price ? Math.round((1 - product.price / product.old) * 100) : 0;
+  const discount = productDiscountPercent(product.price, product.old);
   const ratingText = Number(product.reviews) > 0
     ? `<span>★</span> ${Number(product.rating || 0).toFixed(1)} · ${Number(product.reviews).toLocaleString()} reviews`
     : 'No reviews yet';
@@ -33,7 +36,7 @@ function renderFeaturedProduct(){
       <img class="deal-image" src="${escapeHtml(imageUrl(product))}" alt="${escapeHtml(product.name)}" loading="eager">
     </div>
     <p class="deal-rating">${ratingText}</p>
-    <div class="deal-price-row"><span class="deal-price">${money(product.price)}</span>${product.old ? `<span class="deal-old">${money(product.old)}</span>` : ''}${discount ? `<span class="deal-save">SAVE ${discount}%</span>` : ''}</div>
+    <div class="deal-price-row"><span class="deal-price">${money(product.price)}</span>${discount ? `<span class="deal-old">${money(product.old)}</span><span class="deal-save">SAVE ${discount}%</span>` : ''}</div>
     <button class="deal-button" onclick="openProduct(${Number(product.id)})">Quick view & add</button>`;
 }
 
@@ -63,7 +66,7 @@ function render(){
 
   $('#countLabel').textContent = `${list.length} products found`;
   $('#grid').innerHTML = list.map(product => {
-    const discount = product.old > product.price ? Math.round((1 - product.price / product.old) * 100) : 0;
+    const discount = productDiscountPercent(product.price, product.old);
     const ratingText = Number(product.reviews) > 0
       ? `<span class="stars">★★★★★</span> ${Number(product.rating || 0).toFixed(1)} (${Number(product.reviews).toLocaleString()})`
       : '<span class="muted">No reviews yet</span>';
@@ -80,7 +83,7 @@ function render(){
           <div class="card-category">${escapeHtml(product.cat)}</div>
           <h3 class="card-title">${escapeHtml(product.name)}</h3>
           <div class="card-rating">${ratingText}</div>
-          <div class="card-price-row"><span class="card-price">${money(product.price)}</span>${product.old ? `<span class="card-old">${money(product.old)}</span>` : ''}</div>
+          <div class="card-price-row"><span class="card-price">${money(product.price)}</span>${discount ? `<span class="card-old">${money(product.old)}</span>` : ''}</div>
           <button class="add-button" onclick="addToCart(${Number(product.id)})">Add to bag</button>
         </div>
       </article>`;
