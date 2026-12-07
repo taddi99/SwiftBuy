@@ -19,7 +19,6 @@ const adminHtml = value => String(value ?? '').replace(/[&<>"']/g, char => ({
   '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;'
 }[char]));
 const orderStatuses = ['pending','confirmed','shipped','delivered','cancelled'];
-const paymentStatuses = ['pending','paid','failed'];
 
 async function initializeAdminPage(){
   try{
@@ -105,7 +104,7 @@ function showAdminToast(message, type='success'){
 }
 
 function normalizedOrderStatus(status){
-  return status === 'processing' ? 'confirmed' : status;
+  return status === 'processing' || status === 'paid' ? 'confirmed' : status;
 }
 
 function orderStatusLabel(status){
@@ -314,18 +313,6 @@ function renderRecords(){
     <td>${adminHtml(product.name)}</td><td>${adminHtml(product.category)}</td><td>${adminMoney(product.price)}</td>
     <td>${Number(product.stock)}</td><td>${new Date(product.created_at).toLocaleDateString()}</td></tr>`
   ).join('') || '<tr><td colspan="5" class="table-empty">No products found.</td></tr>';
-}
-
-function renderOrderInvoice(order){
-  const items = itemsForOrder(order.id);
-  return `<div class="admin-invoice"><p class="eyebrow">INVOICE</p><h2>${adminHtml(order.invoice_number || order.order_number)}</h2>
-    <p><b>Order:</b> ${adminHtml(order.order_number)} · <b>Date:</b> ${new Date(order.created_at).toLocaleString()}</p>
-    <p><b>${adminHtml(order.customer_name)}</b><br>${adminHtml(order.email)}<br>${adminHtml(order.phone)}<br>${adminHtml(order.address)}${order.city ? ', '+adminHtml(order.city) : ''}</p>
-    <div class="table-scroll"><table><thead><tr><th>Product</th><th>Quantity</th><th>Unit price</th><th>Total</th></tr></thead>
-      <tbody>${items.map(item => `<tr><td>${adminHtml(item.product_name)}</td><td>${Number(item.qty)}</td><td>${adminMoney(item.unit_price)}</td><td>${adminMoney(item.unit_price*item.qty)}</td></tr>`).join('')}</tbody></table></div>
-    <div class="invoice-totals"><p>Subtotal <b>${adminMoney(order.subtotal)}</b></p><p>Discount <b>-${adminMoney(order.discount)}</b></p><p>Delivery <b>${adminMoney(order.shipping)}</b></p><h3>Total <span>${adminMoney(order.total)}</span></h3></div>
-    <p>Payment method: <b>${adminHtml(order.payment_method)}</b> · Status: <b>${adminHtml(order.status)}</b></p>
-  </div>`;
 }
 
 function renderOrderDetail(orderId){
@@ -574,6 +561,7 @@ async function transitionOrder(orderId,status,sendWhatsApp=false){
   }
   const whatsappUrl = sendWhatsApp ? orderStatusWhatsAppUrl(order,status) : '';
   const whatsappWindow = whatsappUrl ? window.open('about:blank','_blank') : null;
+  const whatsappBlocked = Boolean(whatsappUrl && !whatsappWindow);
   try{
     await dbAdminSetOrderStatus(Number(order.id),status);
     order.status = status;
@@ -582,9 +570,10 @@ async function transitionOrder(orderId,status,sendWhatsApp=false){
         .forEach(payment => { payment.status = 'paid'; });
     }
     if(whatsappWindow && whatsappUrl) whatsappWindow.location.href = whatsappUrl;
-    else if(whatsappUrl && !whatsappWindow) showAdminToast('Order updated; WhatsApp was blocked. Use the invoice link to message the customer.','error');
     renderAdminDashboard();
-    showAdminToast(`Order marked as ${orderStatusLabel(status)}`);
+    showAdminToast(whatsappBlocked
+      ? `Order marked as ${orderStatusLabel(status)}; WhatsApp was blocked. Use the invoice link to message the customer.`
+      : `Order marked as ${orderStatusLabel(status)}`,whatsappBlocked ? 'error' : 'success');
   }catch(error){
     if(whatsappWindow) whatsappWindow.close();
     console.error('Could not transition order:',error);
@@ -628,13 +617,17 @@ function sendSelectedInvoices(){
     showAdminToast('Select orders with a customer phone number first.','error');
     return;
   }
+  let messageCount = 0;
   ordersWithPhones.forEach(order => {
     const invoiceUrl = `${window.location.origin}/invoice?order_id=${Number(order.id)}`;
     const message = window.buildInvoiceWhatsAppMessage(order,itemsForOrder(order.id),invoiceUrl,adminMoney);
     const url = window.buildWhatsAppUrl(order.phone,message);
-    if(url) window.open(url,'_blank','noopener,noreferrer');
+    if(url){
+      window.open(url,'_blank','noopener,noreferrer');
+      messageCount++;
+    }
   });
-  showAdminToast(`${ordersWithPhones.length} WhatsApp invoice message${ordersWithPhones.length === 1 ? '' : 's'} ready`);
+  showAdminToast(`${messageCount} WhatsApp invoice message${messageCount === 1 ? '' : 's'} ready`);
 }
 
 async function markPaymentAsPaid(paymentId){
@@ -722,9 +715,11 @@ async function deleteAdminOrder(id){
     await dbAdminDeleteOrder(id);
     await loadAdminData();
     if(adminStatus) adminStatus.textContent = 'Order deleted.';
+    showAdminToast('Order deleted.');
   }catch(error){
     console.error('Could not delete order:',error);
     if(adminStatus) adminStatus.textContent = 'Could not delete order: ' + error.message;
+    showAdminToast('Could not delete order: ' + error.message,'error');
   }
 }
 async function saveAdminCustomer(event){
@@ -756,6 +751,7 @@ async function saveAdminCustomer(event){
     renderCustomers();
     renderCustomerDetail(id);
     if(adminStatus) adminStatus.textContent = 'Customer profile updated.';
+    showAdminToast('Customer profile saved.');
   }catch(error){
     console.error('Could not update customer profile:',error);
     message.textContent = 'Could not save customer: ' + error.message;
@@ -768,9 +764,11 @@ async function deleteAdminPayment(id){
     await dbAdminDeletePayment(id);
     await loadAdminData();
     if(adminStatus) adminStatus.textContent = 'Payment record deleted.';
+    showAdminToast('Payment record deleted.');
   }catch(error){
     console.error('Could not delete payment record:',error);
     if(adminStatus) adminStatus.textContent = 'Could not delete payment: ' + error.message;
+    showAdminToast('Could not delete payment: ' + error.message,'error');
   }
 }
 async function deleteAdminCustomer(id){
@@ -778,11 +776,13 @@ async function deleteAdminCustomer(id){
   try{
     await dbAdminDeleteCustomer(id);
     await loadAdminData();
-    document.getElementById('customerDetail').hidden = true;
+    closeAdminModal();
     if(adminStatus) adminStatus.textContent = 'Customer account deleted. Historical orders and invoices were retained.';
+    showAdminToast('Customer account deleted.');
   }catch(error){
     console.error('Could not delete customer:',error);
     if(adminStatus) adminStatus.textContent = 'Could not delete customer: ' + error.message;
+    showAdminToast('Could not delete customer: ' + error.message,'error');
   }
 }
 async function adminSignOut(){

@@ -55,6 +55,7 @@ $$;
 revoke all on function public.admin_delete_customer(uuid) from public;
 grant execute on function public.admin_delete_customer(uuid) to authenticated;
 
+
 create or replace function public.admin_set_order_status(p_order_id bigint, p_status text)
 returns void
 language plpgsql
@@ -67,7 +68,7 @@ begin
   if not (select public.is_store_admin()) then
     raise exception 'Admin access required.';
   end if;
-  if p_status not in ('pending','confirmed','processing','paid','shipped','delivered','cancelled') then
+  if p_status is null or p_status not in ('pending','confirmed','processing','paid','shipped','delivered','cancelled') then
     raise exception 'Invalid order status.';
   end if;
   select * into current_order
@@ -114,10 +115,16 @@ begin
   from public.orders
   where id = linked_order_id
   for update;
+  if not found then
+    raise exception 'Linked order not found.';
+  end if;
   select status into payment_status
   from public.payments
   where id = p_payment_id
   for update;
+  if not found then
+    raise exception 'Payment not found.';
+  end if;
   if payment_status not in ('pending','paid') then
     raise exception 'Only pending payments can be marked as paid.';
   end if;
