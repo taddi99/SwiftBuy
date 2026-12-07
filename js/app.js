@@ -161,7 +161,6 @@ function updateCartUI(){
   const validItems = cart.map(item => ({...item, product:findProduct(item.id)})).filter(item => item.product);
   const count = validItems.reduce((sum,item) => sum + item.qty, 0);
   const subtotal = validItems.reduce((sum,item) => sum + Number(item.product.price) * item.qty, 0);
-  const promo = ($('#promoInput').value || '').trim().toUpperCase();
   const discount = getPromoDiscount(subtotal);
   const shipping = subtotal === 0 || subtotal - discount >= 75 ? 0 : 6.99;
   $('#cartCount').textContent = count;
@@ -385,7 +384,6 @@ async function checkout(){
   }
   const items = cart.map(item => ({...item,product:findProduct(item.id)})).filter(item => item.product);
   const subtotal = items.reduce((sum,item) => sum + Number(item.product.price) * item.qty, 0);
-  const promo = ($('#promoInput').value || '').trim().toUpperCase();
   const discount = getPromoDiscount(subtotal);
   const shipping = subtotal - discount >= 75 ? 0 : 6.99;
   prepareStandardModal();
