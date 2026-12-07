@@ -302,6 +302,7 @@ a{color:inherit;text-decoration:none}
 .reviews-average strong{font-size:26px}
 .reviews-average .stars{font-size:13px}
 .review-stars{color:#f0ad00;letter-spacing:1px;white-space:nowrap}
+.review-stars-empty{color:#c9c1b6}
 .review-list{display:grid;gap:12px;margin:14px 0}
 .review-item{padding:13px;border:1px solid #eee4d8;border-radius:12px;background:#fffdf9}
 .review-item-heading{display:flex;align-items:center;justify-content:space-between;gap:10px}

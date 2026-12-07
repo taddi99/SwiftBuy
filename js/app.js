@@ -40,7 +40,7 @@ function productRatingMarkup(productId){
   if(!reviewSummariesReady) return '<span class="muted">Loading reviews…</span>';
   const summary = reviewSummaries.get(String(productId)) || {count:0,average:0};
   if(!summary.count) return '<span class="muted">No reviews yet</span>';
-  return `<span class="stars">★★★★★</span> (${summary.average.toFixed(1)}) (${summary.count.toLocaleString()} reviews)`;
+  return `<span class="stars">★★★★★</span> (${summary.average.toFixed(1)}) (${summary.count.toLocaleString()} ${summary.count === 1 ? 'review' : 'reviews'})`;
 }
 
 function setProductReviewSummary(productId, rows){
@@ -261,7 +261,11 @@ function renderProductReviews(){
   const ownReview = supabaseUser && productReviewRows.find(review => review.user_id === supabaseUser.id);
   let writeArea;
 
-  if(!supabaseUser){
+  if(productReviewState === 'loading'){
+    writeArea = '<p class="muted">Checking your review status…</p>';
+  }else if(productReviewState === 'error'){
+    writeArea = '';
+  }else if(!supabaseUser){
     writeArea = '<a class="review-login-button" href="login.html">Log in to write a review</a>';
   }else if(ownReview && editingProductReviewId !== ownReview.id){
     writeArea = `<p class="review-existing">You already reviewed this product.</p>`;
@@ -300,9 +304,9 @@ function renderProductReviews(){
 
   section.innerHTML = `<div class="reviews-heading">
       <div><h3>Reviews</h3><span>${summary.count.toLocaleString()} ${summary.count === 1 ? 'review' : 'reviews'}</span></div>
-      <div class="reviews-average"><strong>${summary.count ? summary.average.toFixed(1) : '—'}</strong><span class="stars">★★★★★</span></div>
+      <div class="reviews-average"><strong>${summary.count ? summary.average.toFixed(1) : '—'}</strong><span class="${summary.count ? 'stars' : 'review-stars review-stars-empty'}">${summary.count ? '★★★★★' : '☆☆☆☆☆'}</span></div>
     </div>
-    ${productReviewNotice ? `<p class="review-feedback" role="status">${escapeHtml(productReviewNotice)}</p>` : ''}
+    <p class="review-feedback" id="productReviewFeedback" role="status" ${productReviewNotice ? '' : 'hidden'}>${escapeHtml(productReviewNotice)}</p>
     ${writeArea}
     ${reviewList}`;
 }
@@ -367,8 +371,13 @@ async function submitProductReview(event){
   }
   const button = form.querySelector('button[type="submit"]');
   button.disabled = true;
+  button.textContent = 'Submitting…';
   productReviewNotice = 'Submitting review…';
-  renderProductReviews();
+  const feedback = document.getElementById('productReviewFeedback');
+  if(feedback){
+    feedback.hidden = false;
+    feedback.textContent = productReviewNotice;
+  }
   try{
     const productId = currentProduct.id;
     if(editingProductReviewId){
