@@ -22,6 +22,7 @@ window.buildInvoiceWhatsAppMessage = function(order, items, invoiceUrl, moneyFor
   const status = window.whatsappPlainText(String(order.status || 'pending')
     .replace(/_/g, ' ')
     .replace(/\b\w/g, character => character.toUpperCase()));
+  const creditDue = Math.max(0,Number(order.credit_due) || 0);
 
   return `Hello ${window.whatsappPlainText(order.customer_name || 'Customer')}
 Thank you for shopping with SwiftBuy!
@@ -36,6 +37,7 @@ ${itemLines || 'No items listed'}
 Subtotal: ${money(order.subtotal)}
 Delivery: ${money(order.shipping)}
 Total: ${money(order.total)}
+${creditDue > 0 ? `Credit / Refund Review: ${money(creditDue)}\n` : ''}
 
 Payment: ${window.whatsappPlainText(order.payment_method || '-')}
 Status: ${status}

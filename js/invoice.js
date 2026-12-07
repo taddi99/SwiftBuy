@@ -42,9 +42,10 @@ function invoiceMarkup(order, items, payments, isAdmin){
   const subtotal = Math.max(0, Number(order.subtotal) || 0);
   const shipping = Math.max(0, Number(order.shipping) || 0);
   const discount = Math.max(0, Number(order.discount) || 0);
-  const amountPaid = Math.min(total, payments
+  const creditDue = Math.max(0, Number(order.credit_due) || 0);
+  const amountPaid = payments
     .filter(payment => payment.status === 'paid')
-    .reduce((sum, payment) => sum + Math.max(0, Number(payment.amount) || 0), 0));
+    .reduce((sum, payment) => sum + Math.max(0, Number(payment.amount) || 0), 0);
   const balanceDue = Math.max(0, total - amountPaid);
   const paymentStatus = balanceDue < 0.005 ? 'paid' : 'unpaid';
   const invoiceNumber = order.invoice_number || order.order_number;
@@ -111,6 +112,7 @@ function invoiceMarkup(order, items, payments, isAdmin){
         <div class="total-row"><span>VAT</span><strong>VAT Included</strong></div>
         <div class="total-row total"><span>Total</span><strong>${invoiceMoney(total)}</strong></div>
         <div class="total-row"><span>Amount Paid</span><strong>${invoiceMoney(amountPaid)}</strong></div>
+        ${creditDue > 0 ? `<div class="total-row"><span>Credit / Refund Review</span><strong>${invoiceMoney(creditDue)}</strong></div>` : ''}
         <div class="total-row balance"><span>Balance Due</span><strong>${invoiceMoney(balanceDue)}</strong></div>
       </div>
     </section>
@@ -179,7 +181,7 @@ async function loadInvoice(){
     }
 
     const {data:order, error:orderError} = await client.from('orders')
-      .select('id,user_id,order_number,invoice_number,customer_name,email,phone,address,city,payment_method,subtotal,discount,shipping,total,status,created_at')
+      .select('id,user_id,order_number,invoice_number,customer_name,email,phone,address,city,payment_method,subtotal,discount,shipping,total,credit_due,status,created_at')
       .eq('id', Number(rawOrderId)).maybeSingle();
     if(orderError) throw orderError;
     if(!order){
