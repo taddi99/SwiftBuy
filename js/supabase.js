@@ -250,6 +250,12 @@ function getEmailConfirmationRedirectUrl(){
   return new URL('./index.html', currentUrl).href;
 }
 
+function getPasswordResetRedirectUrl(){
+  const currentUrl = new URL(window.location.href);
+  if(currentUrl.protocol === 'file:') return 'http://127.0.0.1:8000/reset-password.html';
+  return new URL('./reset-password.html', currentUrl).href;
+}
+
 async function signUp(email, password, fullName, phone){
   const { data, error } = await supabaseClient.auth.signUp({
     email,

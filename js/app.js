@@ -242,9 +242,11 @@ async function showAuth(mode='login'){
     ? '<h1>Welcome Back</h1><p class="auth-subtitle">Sign in to continue to SwiftBuy</p><p class="form-message auth-message">Supabase is not connected. Check <b>.env.local</b> and start the app with <code>node server.js</code>.</p>'
     : supabaseUser
     ? `<h1>My Account</h1><div class="account-profile"><img class="profile-avatar" src="${escapeHtml(avatarUrl)}" alt="Profile photo" ${avatarUrl ? '' : 'hidden'} onerror="this.hidden=true"><p><b>${escapeHtml(profile?.full_name || supabaseUser.user_metadata?.full_name || supabaseUser.email)}</b><br><span class="muted">${escapeHtml(supabaseUser.email)}</span></p></div><form class="profile-photo-form" onsubmit="uploadProfilePhoto(event)"><label for="profilePhoto">Profile picture</label><input id="profilePhoto" name="photo" type="file" accept="image/*" required><p class="form-message" id="profilePhotoMessage" role="status"></p><button class="checkout-button" type="submit">Save picture</button></form><button class="footer-account" onclick="signOut().catch(error=>alert(error.message))">Log Out</button>`
+    : authMode === 'recovery'
+    ? `<h1>Reset your password</h1><p class="auth-subtitle">Enter your email and we'll send you a password reset link.</p><form class="auth-form" onsubmit="requestPasswordReset(event)"><label>Email<input name="email" type="email" autocomplete="email" placeholder="you@example.com" required></label><p class="form-message auth-message" id="authMessage" role="status" aria-live="polite"></p><button class="auth-submit" type="submit">Send reset link</button></form><p class="auth-switch">Remembered your password? <button type="button" onclick="showAuth('login')">Back to login</button></p>`
     : authMode === 'signup'
     ? `<h1>Create your account</h1><p class="auth-subtitle">Join SwiftBuy in seconds</p><form class="auth-form" onsubmit="handleAuthSubmit(event)"><label>Full Name<input name="full_name" type="text" autocomplete="name" placeholder="Your full name" maxlength="120" required></label><label>Email<input name="email" type="email" autocomplete="email" placeholder="you@example.com" required></label><label>Phone Number<input name="phone" type="tel" autocomplete="tel" placeholder="+263771234567" pattern="\\+[1-9][0-9]{7,14}" title="Include country code, e.g. +263771234567" required></label><label>Password<span class="auth-password-wrap"><input id="authPassword" name="password" type="password" autocomplete="new-password" placeholder="••••••••" minlength="8" required><button class="password-toggle" type="button" aria-label="Show password" aria-pressed="false" onclick="toggleAuthPassword('authPassword',this)">${passwordEyeIcon()}</button></span></label><label>Confirm Password<span class="auth-password-wrap"><input id="authConfirmPassword" name="confirm_password" type="password" autocomplete="new-password" placeholder="••••••••" minlength="8" required><button class="password-toggle" type="button" aria-label="Show password" aria-pressed="false" onclick="toggleAuthPassword('authConfirmPassword',this)">${passwordEyeIcon()}</button></span></label><p class="form-message auth-message" id="authMessage" role="status" aria-live="polite"></p><button class="auth-submit" type="submit">Create account</button></form><p class="auth-switch">Already have an account? <button type="button" onclick="showAuth('login')">Log in</button></p>`
-    : `<h1>Welcome Back</h1><p class="auth-subtitle">Sign in to continue to SwiftBuy</p><form class="auth-form" onsubmit="handleAuthSubmit(event)"><label>Email<input name="email" type="email" autocomplete="email" placeholder="you@example.com" required></label><label>Phone Number<input name="phone" type="tel" autocomplete="tel" placeholder="+263771234567" pattern="\\+[1-9][0-9]{7,14}" title="Include country code, e.g. +263771234567" required></label><label>Password<span class="auth-password-wrap"><input id="authPassword" name="password" type="password" autocomplete="current-password" placeholder="••••••••" required><button class="password-toggle" type="button" aria-label="Show password" aria-pressed="false" onclick="toggleAuthPassword('authPassword',this)">${passwordEyeIcon()}</button></span></label><p class="form-message auth-message" id="authMessage" role="status" aria-live="polite"></p><button class="auth-submit" type="submit">Continue</button></form><div class="auth-divider"></div><button class="google-button" type="button" onclick="showGoogleAuthNotice()"><span class="google-mark" aria-hidden="true">G</span>or continue with Google</button><p class="auth-switch">Don't have an account? <button type="button" onclick="showAuth('signup')">Sign up</button></p>`;
+    : `<h1>Welcome Back</h1><p class="auth-subtitle">Sign in to continue to SwiftBuy</p><form class="auth-form" onsubmit="handleAuthSubmit(event)"><label>Email<input name="email" type="email" autocomplete="email" placeholder="you@example.com" required></label><label>Phone Number<input name="phone" type="tel" autocomplete="tel" placeholder="+263771234567" pattern="\\+[1-9][0-9]{7,14}" title="Include country code, e.g. +263771234567" required></label><label>Password<span class="auth-password-wrap"><input id="authPassword" name="password" type="password" autocomplete="current-password" placeholder="••••••••" required><button class="password-toggle" type="button" aria-label="Show password" aria-pressed="false" onclick="toggleAuthPassword('authPassword',this)">${passwordEyeIcon()}</button></span></label><p class="form-message auth-message" id="authMessage" role="status" aria-live="polite"></p><button class="auth-submit" type="submit">Continue</button></form><p class="auth-switch"><button type="button" onclick="showAuth('recovery')">Forgot password?</button></p><div class="auth-divider"></div><button class="google-button" type="button" onclick="showGoogleAuthNotice()"><span class="google-mark" aria-hidden="true">G</span>or continue with Google</button><p class="auth-switch">Don't have an account? <button type="button" onclick="showAuth('signup')">Sign up</button></p>`;
   $('#authPanelContent').innerHTML = content;
   const authMessage = $('#authPanelContent .auth-message');
   if(authMessage){
@@ -263,6 +265,28 @@ async function showAuth(mode='login'){
 
 function passwordEyeIcon(){
   return '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>';
+}
+
+async function requestPasswordReset(event){
+  event.preventDefault();
+  const form = event.currentTarget;
+  const message = form.querySelector('.auth-message');
+  const button = form.querySelector('button[type="submit"]');
+  button.disabled = true;
+  message.textContent = 'Sending reset link…';
+  try{
+    if(!useSupabase || !supabaseClient) throw new Error('Password reset is unavailable until Supabase is configured.');
+    const {error} = await supabaseClient.auth.resetPasswordForEmail(form.elements.email.value.trim(), {
+      redirectTo:getPasswordResetRedirectUrl()
+    });
+    if(error) throw error;
+    message.textContent = 'If an account exists for that email, a password reset link has been sent.';
+  }catch(error){
+    console.error('Could not send password reset email:', error);
+    message.textContent = 'Could not send the reset link: ' + error.message;
+  }finally{
+    button.disabled = false;
+  }
 }
 
 function toggleAuthPassword(id, button){

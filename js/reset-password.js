@@ -41,14 +41,21 @@ async function initializePasswordReset(){
   try{
     const {data, error} = await resetClient.auth.verifyOtp({token_hash:tokenHash,type:'recovery'});
     if(error) throw error;
-    if(!data.session) throw new Error('The recovery link did not create an active session.');
+    if(!data.session){
+      showExpiredLink();
+      return;
+    }
     window.history.replaceState(null, '', window.location.pathname);
     resetForm.hidden = false;
     resetStatus.className = 'reset-status';
     resetStatus.textContent = 'Enter and confirm your new password.';
   }catch(error){
     console.error('Could not verify password reset link:', error);
-    showExpiredLink();
+    if(error.status === 400 || error.status === 401 || error.status === 422 || /expired|invalid|already used/i.test(error.message || '')){
+      showExpiredLink();
+    }else{
+      showResetSetupError('Could not verify the reset link. Check your connection and try again.');
+    }
   }
 }
 

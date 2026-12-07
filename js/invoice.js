@@ -191,13 +191,11 @@ async function loadInvoice(){
       return;
     }
 
-    let isAdmin = order.user_id === user.id;
-    if(!isAdmin){
-      const {data:adminAccess, error:adminError} = await client.rpc('is_store_admin');
-      if(adminError) throw adminError;
-      isAdmin = adminAccess === true;
-    }
-    if(!isAdmin){
+    const ownsInvoice = order.user_id === user.id;
+    const {data:adminAccess, error:adminError} = await client.rpc('is_store_admin');
+    if(adminError) throw adminError;
+    const isAdmin = adminAccess === true;
+    if(!ownsInvoice && !isAdmin){
       invoiceNotFound();
       return;
     }
@@ -210,7 +208,7 @@ async function loadInvoice(){
     if(paymentError) throw paymentError;
 
     document.title = `Invoice ${order.invoice_number || order.order_number} | SwiftBuy`;
-    invoiceView.innerHTML = invoiceMarkup(order, items || [], payments || [], order.user_id !== user.id);
+    invoiceView.innerHTML = invoiceMarkup(order, items || [], payments || [], isAdmin);
     invoiceView.hidden = false;
     invoiceState.hidden = true;
     document.getElementById('downloadInvoicePdf').addEventListener('click', downloadInvoicePdf);
