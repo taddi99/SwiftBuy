@@ -43,10 +43,17 @@ function renderStorefrontSettings(){
   $('#heroTitle').innerHTML = `${escapeHtml(settings.headline_first)}<br>${escapeHtml(settings.headline_second)} <span>${escapeHtml(settings.headline_highlight)}</span>`;
   $('#heroDescription').textContent = settings.description;
   $('#heroCta').firstChild.textContent = settings.cta_label + ' ';
-  $('#heroPromoOffer').textContent = settings.promo_offer;
+  $('#heroPromoCode').textContent = settings.promo_code;
+  $('#heroPromoOffer').textContent = `${Number(settings.promo_percent)}% off`;
   $('#heroNoteOne').textContent = `◷  ${settings.note_one}`;
   $('#heroNoteTwo').textContent = `♧  ${settings.note_two}`;
 }
+const getPromoDiscount = subtotal => {
+  const promo = ($('#promoInput').value || '').trim().toUpperCase();
+  return promo === String(storefrontSettings.promo_code).trim().toUpperCase()
+    ? subtotal * Number(storefrontSettings.promo_percent) / 100
+    : 0;
+};
 
 function render(){
   const query = ($('#searchInput').value || '').trim().toLowerCase();
@@ -155,7 +162,7 @@ function updateCartUI(){
   const count = validItems.reduce((sum,item) => sum + item.qty, 0);
   const subtotal = validItems.reduce((sum,item) => sum + Number(item.product.price) * item.qty, 0);
   const promo = ($('#promoInput').value || '').trim().toUpperCase();
-  const discount = promo === 'SWIFT10' ? subtotal * 0.1 : 0;
+  const discount = getPromoDiscount(subtotal);
   const shipping = subtotal === 0 || subtotal - discount >= 75 ? 0 : 6.99;
   $('#cartCount').textContent = count;
   $('#wishCount').textContent = `(${wishlist.length})`;
@@ -379,7 +386,7 @@ async function checkout(){
   const items = cart.map(item => ({...item,product:findProduct(item.id)})).filter(item => item.product);
   const subtotal = items.reduce((sum,item) => sum + Number(item.product.price) * item.qty, 0);
   const promo = ($('#promoInput').value || '').trim().toUpperCase();
-  const discount = promo === 'SWIFT10' ? subtotal * 0.1 : 0;
+  const discount = getPromoDiscount(subtotal);
   const shipping = subtotal - discount >= 75 ? 0 : 6.99;
   prepareStandardModal();
   $('#modalTitle').textContent = 'Checkout';
@@ -466,9 +473,9 @@ function downloadInvoice(){
 }
 
 function applyPromo(){
-  const valid = ($('#promoInput').value || '').trim().toUpperCase() === 'SWIFT10';
+  const valid = ($('#promoInput').value || '').trim().toUpperCase() === String(storefrontSettings.promo_code).trim().toUpperCase();
   updateCartUI();
-  alert(valid ? 'Promo applied: 10% off!' : 'Invalid code. Try SWIFT10.');
+  alert(valid ? `Promo applied: ${Number(storefrontSettings.promo_percent)}% off!` : `Invalid code. Try ${storefrontSettings.promo_code}.`);
 }
 
 async function reloadShopData(){

@@ -14,7 +14,8 @@ const DEFAULT_STOREFRONT_SETTINGS = Object.freeze({
   headline_highlight:'fast.',
   description:'Top-rated tech, fashion and home picks with free shipping over $75 and easy 30-day returns.',
   cta_label:'Shop the sale',
-  promo_offer:'10% off',
+  promo_code:'SWIFT10',
+  promo_percent:10,
   note_one:'Featured deal ends soon',
   note_two:'Free shipping over $75'
 });

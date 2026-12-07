@@ -45,6 +45,7 @@ async function loadStorefrontSettings(){
     Object.keys(DEFAULT_STOREFRONT_SETTINGS).forEach(key => { storefrontForm.elements[key].value = settings[key]; });
   }catch(error){
     console.error('Could not load homepage banner settings:',error);
+    Object.keys(DEFAULT_STOREFRONT_SETTINGS).forEach(key => { storefrontForm.elements[key].value = DEFAULT_STOREFRONT_SETTINGS[key]; });
     document.getElementById('storefrontMessage').textContent = 'Could not load homepage banner settings: ' + error.message + '. Verify sql/supabase-admin-setup.sql has been run.';
   }
 }
@@ -305,6 +306,8 @@ async function saveStorefrontSettings(event){
   const button = storefrontForm.querySelector('button[type="submit"]');
   const message = document.getElementById('storefrontMessage');
   const settings = Object.fromEntries(Object.keys(DEFAULT_STOREFRONT_SETTINGS).map(key => [key,storefrontForm.elements[key].value.trim()]));
+  settings.promo_percent = Number(settings.promo_percent);
+  settings.promo_code = settings.promo_code.toUpperCase();
   button.disabled = true;
   message.textContent = 'Saving homepage banner…';
   try{

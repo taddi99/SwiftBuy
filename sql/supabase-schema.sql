@@ -371,6 +371,8 @@ declare
   invoice_number text := 'INV-' || upper(substr(replace(pg_catalog.gen_random_uuid()::text, '-', ''), 1, 10));
   subtotal numeric(10,2) := 0;
   discount numeric(10,2) := 0;
+  configured_promo_code text;
+  configured_promo_percent numeric(5,2);
   shipping numeric(10,2) := 0;
   order_total numeric(10,2) := 0;
 begin
@@ -415,8 +417,11 @@ begin
     subtotal := subtotal + product_row.price * item_qty;
   end loop;
 
-  if upper(trim(coalesce(p_promo_code, ''))) = 'SWIFT10' then
-    discount := round(subtotal * 0.10, 2);
+  select s.promo_code, s.promo_percent
+    into configured_promo_code, configured_promo_percent
+    from public.storefront_settings s where s.id = true;
+  if upper(trim(coalesce(p_promo_code, ''))) = upper(trim(configured_promo_code)) then
+    discount := round(subtotal * configured_promo_percent / 100, 2);
   end if;
   if subtotal - discount < 75 then shipping := 6.99; end if;
   order_total := subtotal - discount + shipping;

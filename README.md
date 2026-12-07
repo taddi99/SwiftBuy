@@ -60,7 +60,7 @@ Checkout requires an authenticated customer. Logged-in users get their cart/wish
 - Avatars are publicly readable for display; uploads are limited to the owner's folder. Product images are public for the storefront and uploads are admin-only.
 - If you get an RLS error, verify both SQL setup files have been run and the intended Auth user has `profiles.role = 'admin'`.
 
-## Promo / shipping (same as before)
-- Code `SWIFT10` = 10% off. Free shipping on orders of $75 or more, else $6.99.
+## Promo / shipping
+- Admins can update the promo code and discount percentage in the Storefront dashboard; checkout uses the saved values. Free shipping remains on orders of $75 or more after discount, else $6.99.
 
 Customer account deletion uses an admin-only database function; it removes the Auth profile and shopping cart while retaining historical orders, invoices, and payment records. No service-role key is exposed to the browser.
