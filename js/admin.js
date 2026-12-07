@@ -306,8 +306,6 @@ async function saveStorefrontSettings(event){
   const button = storefrontForm.querySelector('button[type="submit"]');
   const message = document.getElementById('storefrontMessage');
   const settings = Object.fromEntries(Object.keys(DEFAULT_STOREFRONT_SETTINGS).map(key => [key,storefrontForm.elements[key].value.trim()]));
-  settings.promo_percent = Number(settings.promo_percent);
-  settings.promo_code = settings.promo_code.trim().toUpperCase();
   button.disabled = true;
   message.textContent = 'Saving homepage banner…';
   try{

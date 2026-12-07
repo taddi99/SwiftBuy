@@ -43,17 +43,9 @@ function renderStorefrontSettings(){
   $('#heroTitle').innerHTML = `${escapeHtml(settings.headline_first)}<br>${escapeHtml(settings.headline_second)} <span>${escapeHtml(settings.headline_highlight)}</span>`;
   $('#heroDescription').textContent = settings.description;
   $('#heroCta').firstChild.textContent = settings.cta_label + ' ';
-  $('#heroPromoCode').textContent = settings.promo_code;
-  $('#heroPromoOffer').textContent = `${Number(settings.promo_percent)}% off`;
   $('#heroNoteOne').textContent = `◷  ${settings.note_one}`;
   $('#heroNoteTwo').textContent = `♧  ${settings.note_two}`;
 }
-const getPromoDiscount = subtotal => {
-  const promo = ($('#promoInput').value || '').trim().toUpperCase();
-  return promo === String(storefrontSettings.promo_code).trim().toUpperCase()
-    ? subtotal * Number(storefrontSettings.promo_percent) / 100
-    : 0;
-};
 
 function render(){
   const query = ($('#searchInput').value || '').trim().toLowerCase();
@@ -161,7 +153,7 @@ function updateCartUI(){
   const validItems = cart.map(item => ({...item, product:findProduct(item.id)})).filter(item => item.product);
   const count = validItems.reduce((sum,item) => sum + item.qty, 0);
   const subtotal = validItems.reduce((sum,item) => sum + Number(item.product.price) * item.qty, 0);
-  const discount = getPromoDiscount(subtotal);
+  const discount = 0;
   const shipping = subtotal === 0 || subtotal - discount >= 75 ? 0 : 6.99;
   $('#cartCount').textContent = count;
   $('#wishCount').textContent = `(${wishlist.length})`;
@@ -384,7 +376,7 @@ async function checkout(){
   }
   const items = cart.map(item => ({...item,product:findProduct(item.id)})).filter(item => item.product);
   const subtotal = items.reduce((sum,item) => sum + Number(item.product.price) * item.qty, 0);
-  const discount = getPromoDiscount(subtotal);
+  const discount = 0;
   const shipping = subtotal - discount >= 75 ? 0 : 6.99;
   prepareStandardModal();
   $('#modalTitle').textContent = 'Checkout';
@@ -411,7 +403,6 @@ async function placeOrder(event){
     city:form.elements.city.value.trim(),
     phone:form.elements.phone.value.trim(),
     payment:form.elements.payment.value,
-    promo:$('#promoInput').value || ''
   };
   const items = cart.map(item => ({product:findProduct(item.id),qty:item.qty})).filter(item => item.product);
   if(!/^\+[1-9]\d{7,14}$/.test(customer.phone)){
@@ -468,12 +459,6 @@ function downloadInvoice(){
   if(!printWindow){ alert('Allow pop-ups to print or save your invoice.'); return; }
   printWindow.document.write(documentHtml);
   printWindow.document.close();
-}
-
-function applyPromo(){
-  const valid = ($('#promoInput').value || '').trim().toUpperCase() === String(storefrontSettings.promo_code).trim().toUpperCase();
-  updateCartUI();
-  alert(valid ? `Promo applied: ${Number(storefrontSettings.promo_percent)}% off!` : `Invalid code. Try ${storefrontSettings.promo_code}.`);
 }
 
 async function reloadShopData(){

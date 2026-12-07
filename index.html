@@ -42,7 +42,6 @@
         <p id="heroDescription">Top-rated tech, fashion and home picks with free shipping over $75 and easy 30-day returns.</p>
         <div class="hero-actions">
           <button class="shop-sale" id="heroCta" onclick="document.getElementById('shop').scrollIntoView({behavior:'smooth'})">Shop the sale <span aria-hidden="true">→</span></button>
-          <span class="promo-pill">Code: <b id="heroPromoCode">SWIFT10</b> · <span id="heroPromoOffer">10% off</span></span>
         </div>
         <div class="hero-notes"><span id="heroNoteOne">◷ &nbsp;Featured deal ends soon</span><span id="heroNoteTwo">♧ &nbsp;Free shipping over $75</span></div>
       </div>
@@ -81,8 +80,6 @@
     <div class="drawer-heading"><h2>Your Bag</h2><button class="icon-close" onclick="closeCart()" aria-label="Close bag">×</button></div>
     <div id="cartItems"></div>
     <div class="cart-summary">
-      <input id="promoInput" placeholder="Promo code (try SWIFT10)" aria-label="Promo code">
-      <button class="promo-button" onclick="applyPromo()">Apply code</button>
       <p>Subtotal <b id="subtotal">$0.00</b></p>
       <p>Discount <b id="discountLine">-$0.00</b></p>
       <p>Shipping <b id="shippingLine">$0.00</b></p>

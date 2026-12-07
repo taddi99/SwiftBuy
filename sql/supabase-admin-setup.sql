@@ -139,12 +139,12 @@ create table if not exists public.storefront_settings (
   headline_highlight text not null,
   description text not null,
   cta_label text not null,
-  promo_code text not null check (length(trim(promo_code)) > 0),
-  promo_percent numeric(5,2) not null check (promo_percent >= 0 and promo_percent <= 100),
   note_one text not null,
   note_two text not null,
   updated_at timestamptz not null default now()
 );
+alter table public.storefront_settings drop column if exists promo_code;
+alter table public.storefront_settings drop column if exists promo_percent;
 alter table public.storefront_settings enable row level security;
 grant select on public.storefront_settings to anon, authenticated;
 grant insert, update on public.storefront_settings to authenticated;
@@ -165,11 +165,11 @@ create policy "storefront settings admin update"
 
 insert into public.storefront_settings (
   id, sale_tag, headline_first, headline_second, headline_highlight,
-  description, cta_label, promo_code, promo_percent, note_one, note_two
+  description, cta_label, note_one, note_two
 ) values (
   true, '✧ SPRING SALE · ENDS SUNDAY', 'Everything you love,', 'delivered',
   'fast.', 'Top-rated tech, fashion and home picks with free shipping over $75 and easy 30-day returns.',
-  'Shop the sale', 'SWIFT10', 10, 'Featured deal ends soon', 'Free shipping over $75'
+  'Shop the sale', 'Featured deal ends soon', 'Free shipping over $75'
 ) on conflict (id) do nothing;
 
 insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)

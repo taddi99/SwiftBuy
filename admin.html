@@ -74,14 +74,13 @@
     <section class="admin-view" id="storefrontView">
       <section class="admin-panel">
         <div class="admin-panel-heading"><h2>Homepage banner</h2></div>
-        <p class="admin-help">Edit the announcement, headline, and messages shown in the homepage hero. The promo code and percentage also control the checkout discount.</p>
+        <p class="admin-help">Edit the announcement, headline, and messages shown in the homepage hero.</p>
         <form id="storefrontForm" class="product-admin-form">
           <label>Sale badge<input name="sale_tag" required maxlength="100"></label>
           <div class="row"><label>Headline line 1<input name="headline_first" required maxlength="80"></label><label>Headline line 2<input name="headline_second" required maxlength="80"></label></div>
           <label>Highlighted headline text<input name="headline_highlight" required maxlength="50"></label>
           <label>Description<textarea name="description" rows="3" required maxlength="300"></textarea></label>
-          <div class="row"><label>Shop button label<input name="cta_label" required maxlength="40"></label><label>Promo code<input name="promo_code" required maxlength="30"></label></div>
-          <label>Promo discount (%)<input name="promo_percent" type="number" min="0" max="100" step="0.01" required></label>
+          <label>Shop button label<input name="cta_label" required maxlength="40"></label>
           <div class="row"><label>Banner note 1<input name="note_one" required maxlength="80"></label><label>Banner note 2<input name="note_two" required maxlength="80"></label></div>
           <p class="form-message" id="storefrontMessage" role="status" aria-live="polite"></p>
           <div class="admin-form-actions"><button class="checkout-button" type="submit">Save homepage banner</button></div>

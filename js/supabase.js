@@ -14,8 +14,6 @@ const DEFAULT_STOREFRONT_SETTINGS = Object.freeze({
   headline_highlight:'fast.',
   description:'Top-rated tech, fashion and home picks with free shipping over $75 and easy 30-day returns.',
   cta_label:'Shop the sale',
-  promo_code:'SWIFT10',
-  promo_percent:10,
   note_one:'Featured deal ends soon',
   note_two:'Free shipping over $75'
 });
@@ -165,7 +163,7 @@ async function dbCreateOrder({customer, totals, items}){
     p_city:customer.city,
     p_phone:customer.phone,
     p_payment_method:customer.payment,
-    p_promo_code:customer.promo || '',
+    p_promo_code:'',
     p_items:items.map(item => ({product_id:item.product.id,qty:item.qty}))
   });
   if(error) throw error;
