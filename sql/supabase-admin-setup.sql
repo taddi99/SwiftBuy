@@ -55,6 +55,83 @@ $$;
 revoke all on function public.admin_delete_customer(uuid) from public;
 grant execute on function public.admin_delete_customer(uuid) to authenticated;
 
+create or replace function public.admin_set_order_status(p_order_id bigint, p_status text)
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  current_order public.orders%rowtype;
+begin
+  if not (select public.is_store_admin()) then
+    raise exception 'Admin access required.';
+  end if;
+  if p_status not in ('pending','confirmed','processing','paid','shipped','delivered','cancelled') then
+    raise exception 'Invalid order status.';
+  end if;
+  select * into current_order
+  from public.orders
+  where id = p_order_id
+  for update;
+  if not found then
+    raise exception 'Order not found.';
+  end if;
+  update public.orders set status = p_status where id = p_order_id;
+  if p_status = 'delivered' and current_order.payment_method = 'Pay on Delivery' then
+    update public.payments
+    set status = 'paid'
+    where order_id = p_order_id
+      and payment_method = 'Pay on Delivery'
+      and status = 'pending';
+  end if;
+end;
+$$;
+revoke all on function public.admin_set_order_status(bigint,text) from public;
+grant execute on function public.admin_set_order_status(bigint,text) to authenticated;
+
+create or replace function public.admin_mark_payment_paid(p_payment_id bigint)
+returns text
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  linked_order_id bigint;
+  payment_status text;
+  linked_order_status text;
+begin
+  if not (select public.is_store_admin()) then
+    raise exception 'Admin access required.';
+  end if;
+  select order_id into linked_order_id
+  from public.payments
+  where id = p_payment_id;
+  if not found then
+    raise exception 'Payment not found.';
+  end if;
+  select status into linked_order_status
+  from public.orders
+  where id = linked_order_id
+  for update;
+  select status into payment_status
+  from public.payments
+  where id = p_payment_id
+  for update;
+  if payment_status not in ('pending','paid') then
+    raise exception 'Only pending payments can be marked as paid.';
+  end if;
+  update public.payments set status = 'paid' where id = p_payment_id;
+  if linked_order_status in ('pending','processing') then
+    update public.orders set status = 'confirmed' where id = linked_order_id;
+    linked_order_status := 'confirmed';
+  end if;
+  return linked_order_status;
+end;
+$$;
+revoke all on function public.admin_mark_payment_paid(bigint) from public;
+grant execute on function public.admin_mark_payment_paid(bigint) to authenticated;
+
 grant insert, update, delete on public.products to authenticated;
 grant usage, select on sequence public.products_id_seq to authenticated;
 

@@ -185,7 +185,7 @@ create table if not exists public.orders (
   shipping numeric(10,2) not null default 0,
   total numeric(10,2) not null default 0,
   stock_reserved boolean not null default false,
-  status text default 'pending' check (status in ('pending','processing','paid','shipped','delivered','cancelled')),
+  status text default 'pending' check (status in ('pending','confirmed','processing','paid','shipped','delivered','cancelled')),
   created_at timestamptz default now()
 );
 alter table public.orders add column if not exists invoice_number text;
@@ -195,7 +195,7 @@ create unique index if not exists orders_invoice_number_key on public.orders(inv
 alter table public.orders alter column invoice_number set not null;
 alter table public.orders drop constraint if exists orders_status_check;
 alter table public.orders add constraint orders_status_check
-  check (status in ('pending','processing','paid','shipped','delivered','cancelled'));
+  check (status in ('pending','confirmed','processing','paid','shipped','delivered','cancelled'));
 create table if not exists public.order_items (
   id bigint generated always as identity primary key,
   order_id bigint not null references public.orders(id) on delete cascade,

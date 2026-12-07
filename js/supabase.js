@@ -261,8 +261,14 @@ async function dbAdminDeleteReview(id){
 }
 async function dbAdminSetOrderStatus(id, status){
   if(!isStoreAdmin) throw new Error('Admin access required.');
-  const { error } = await supabaseClient.from('orders').update({status}).eq('id',id);
+  const { error } = await supabaseClient.rpc('admin_set_order_status',{p_order_id:id,p_status:status});
   if(error) throw error;
+}
+async function dbAdminMarkPaymentPaid(id){
+  if(!isStoreAdmin) throw new Error('Admin access required.');
+  const { data, error } = await supabaseClient.rpc('admin_mark_payment_paid',{p_payment_id:id});
+  if(error) throw error;
+  return data;
 }
 async function dbAdminSetPaymentStatus(id, status){
   if(!isStoreAdmin) throw new Error('Admin access required.');
