@@ -73,7 +73,7 @@ const server = http.createServer((request, response) => {
     return response.end(request.method === 'HEAD' ? undefined : 'ok');
   }
 
-  const relativePath = pathname === '/' ? 'index.html' : pathname.slice(1);
+  const relativePath = pathname === '/' ? 'index.html' : pathname === '/invoice' ? 'invoice.html' : pathname.slice(1);
   const filePath = path.resolve(root, relativePath);
   const relative = path.relative(root, filePath);
   if(relative === '..' || relative.startsWith('..' + path.sep) || path.isAbsolute(relative) ||

@@ -15,11 +15,6 @@ const invoiceDate = value => new Date(value).toLocaleDateString(undefined, {
 });
 const statusClass = value => String(value || 'pending').toLowerCase().replace(/[^a-z0-9-]/g, '');
 const statusLabel = value => String(value || 'pending').replace(/_/g, ' ').replace(/\b\w/g, char => char.toUpperCase());
-const whatsappHref = (phone, message) => {
-  const number = String(phone || '').replace(/\D/g, '');
-  return number ? `https://wa.me/${number}?text=${encodeURIComponent(message)}` : '';
-};
-
 function setInvoiceState(message, type=''){
   invoiceState.className = `invoice-state${type ? ' ' + type : ''}`;
   invoiceState.textContent = message;
@@ -42,6 +37,7 @@ function signInRequired(){
 }
 
 function invoiceMarkup(order, items, payments, isAdmin){
+  const storeWhatsapp = window.SWIFTBUY_CONFIG?.whatsapp || STORE_CONTACT.whatsapp;
   const total = Math.max(0, Number(order.total) || 0);
   const subtotal = Math.max(0, Number(order.subtotal) || 0);
   const shipping = Math.max(0, Number(order.shipping) || 0);
@@ -53,11 +49,12 @@ function invoiceMarkup(order, items, payments, isAdmin){
   const paymentStatus = balanceDue < 0.005 ? 'paid' : 'unpaid';
   const invoiceNumber = order.invoice_number || order.order_number;
   const orderStatus = statusClass(order.status);
-  const invoiceUrl = window.location.href.split('#')[0];
-  const customerMessage = `Hi ${order.customer_name}, here is your SwiftBuy Invoice ${invoiceNumber} for Order ${order.order_number}. Total: ${invoiceMoney(total)}. Thank you for shopping with SwiftBuy!\nInvoice: ${invoiceUrl}`;
-  const storeMessage = `Hi SwiftBuy, I have a question about invoice ${invoiceNumber} for Order ${order.order_number}. Total: ${invoiceMoney(total)}.\nInvoice: ${invoiceUrl}`;
-  const sendCustomerUrl = whatsappHref(order.phone, customerMessage);
-  const sendStoreUrl = whatsappHref(STORE_CONTACT.whatsapp, storeMessage);
+  const invoiceUrl = `${window.location.origin}/invoice?order_id=${Number(order.id)}`;
+  const whatsappMessage = window.buildInvoiceWhatsAppMessage(order,items,invoiceUrl,invoiceMoney);
+  const sendWhatsappUrl = window.buildWhatsAppUrl(
+    isAdmin ? order.phone : storeWhatsapp,
+    whatsappMessage
+  );
   const itemsMarkup = items.map(item => {
     const quantity = Number(item.qty) || 0;
     const price = Number(item.unit_price) || 0;
@@ -69,7 +66,7 @@ function invoiceMarkup(order, items, payments, isAdmin){
       <div class="brand-block">
         <div class="brand-name"><span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h2l2.2 11.2a2 2 0 0 0 2 1.6h8.5a2 2 0 0 0 1.9-1.4L22 8H6"/><circle cx="10" cy="20" r="1"/><circle cx="18" cy="20" r="1"/></svg></span>SwiftBuy</div>
         <div class="brand-details">
-          <a href="${sendStoreUrl}" target="_blank" rel="noopener noreferrer">WhatsApp: +${invoiceEscape(STORE_CONTACT.whatsapp)}</a>
+          <a href="${window.buildWhatsAppUrl(storeWhatsapp,`Hello SwiftBuy, I have a question about my invoice ${invoiceNumber}.`)}" target="_blank" rel="noopener noreferrer">WhatsApp: +${invoiceEscape(storeWhatsapp)}</a>
           <a href="mailto:${invoiceEscape(STORE_CONTACT.email)}">${invoiceEscape(STORE_CONTACT.email)}</a>
           <span>${invoiceEscape(STORE_CONTACT.address)}</span>
         </div>
@@ -120,14 +117,13 @@ function invoiceMarkup(order, items, payments, isAdmin){
 
     <footer class="invoice-footer">
       <p>Thank you for shopping with SwiftBuy!<br>Questions? WhatsApp us.</p>
-      <p><a href="${sendStoreUrl}" target="_blank" rel="noopener noreferrer">+${invoiceEscape(STORE_CONTACT.whatsapp)}</a><br><a href="mailto:${invoiceEscape(STORE_CONTACT.email)}">${invoiceEscape(STORE_CONTACT.email)}</a></p>
+      <p><a href="${window.buildWhatsAppUrl(storeWhatsapp,'Hello SwiftBuy, I have a question about my invoice.')}" target="_blank" rel="noopener noreferrer">+${invoiceEscape(storeWhatsapp)}</a><br><a href="mailto:${invoiceEscape(STORE_CONTACT.email)}">${invoiceEscape(STORE_CONTACT.email)}</a></p>
     </footer>
   </section>
   <div class="invoice-actions">
     <button class="invoice-button" id="downloadInvoicePdf" type="button">Download PDF</button>
     <button class="invoice-button" id="printInvoice" type="button">Print Invoice</button>
-    ${isAdmin && sendCustomerUrl ? `<a class="invoice-button" href="${sendCustomerUrl}" target="_blank" rel="noopener noreferrer">Send to customer on WhatsApp</a>` : ''}
-    <a class="invoice-button" href="${sendStoreUrl}" target="_blank" rel="noopener noreferrer">${isAdmin ? 'Message SwiftBuy on WhatsApp' : 'Send via WhatsApp'}</a>
+    ${sendWhatsappUrl ? `<a class="invoice-button" href="${sendWhatsappUrl}" target="_blank" rel="noopener noreferrer">Send Invoice via WhatsApp</a>` : '<button class="invoice-button" type="button" disabled title="WhatsApp number is unavailable">Send Invoice via WhatsApp</button>'}
   </div>
   <p class="invoice-feedback" id="invoiceFeedback" role="status" aria-live="polite"></p>`;
 }

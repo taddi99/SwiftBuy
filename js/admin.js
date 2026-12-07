@@ -3,6 +3,8 @@ let adminOrders = [];
 let adminOrderItems = [];
 let adminProducts = [];
 let adminPayments = [];
+let adminReviews = [];
+let adminReviewsError = null;
 
 const adminStatus = document.getElementById('adminStatus');
 const productForm = document.getElementById('productForm');
@@ -53,13 +55,21 @@ async function loadStorefrontSettings(){
 }
 
 async function loadAdminData(){
-  [adminCustomers,adminOrders,adminOrderItems,adminProducts,adminPayments] = await Promise.all([
+  const [customers,orders,items,products,payments,reviewResult] = await Promise.all([
     dbAdminGetCustomers(),
     dbAdminGetOrders(),
     dbAdminGetOrderItems(),
     dbGetAdminProducts(),
-    dbAdminGetPayments()
+    dbAdminGetPayments(),
+    dbAdminGetReviews().then(data => ({data,error:null}),error => ({data:[],error}))
   ]);
+  adminCustomers = customers;
+  adminOrders = orders;
+  adminOrderItems = items;
+  adminProducts = products;
+  adminPayments = payments;
+  adminReviews = reviewResult.data;
+  adminReviewsError = reviewResult.error;
   renderAdminDashboard();
   if(adminStatus) adminStatus.textContent = '';
 }
@@ -75,6 +85,7 @@ function renderAdminDashboard(){
   renderCustomers();
   renderOrders();
   renderProducts();
+  renderReviews();
   renderRecords();
 }
 
@@ -144,21 +155,52 @@ function renderOrders(){
   document.getElementById('orderRows').innerHTML = orders.map(order => {
     const items = itemsForOrder(order.id);
     const statusChoices = [...new Set([order.status,...orderStatuses])];
+    const invoiceUrl = `${window.location.origin}/invoice?order_id=${Number(order.id)}`;
+    const whatsappMessage = window.buildInvoiceWhatsAppMessage(order,items,invoiceUrl,adminMoney);
+    const whatsappUrl = window.buildWhatsAppUrl(order.phone,whatsappMessage);
     return `<tr><td>${adminHtml(order.order_number)}</td><td>${adminHtml(order.customer_name)}</td><td>${adminHtml(order.phone)}</td>
       <td>${items.map(item => `${adminHtml(item.product_name)} × ${Number(item.qty)}`).join(', ')}</td><td>${adminMoney(order.total)}</td>
       <td><select class="status-select" data-order-status="${Number(order.id)}" aria-label="Order status">${statusChoices.map(status => `<option value="${adminHtml(status)}" ${status === order.status ? 'selected' : ''}>${adminHtml(status[0].toUpperCase()+status.slice(1))}</option>`).join('')}</select></td>
-      <td>${new Date(order.created_at).toLocaleDateString()}</td><td class="table-actions"><button class="secondary-button" data-open-order="${Number(order.id)}">Invoice</button><button class="danger-button" data-delete-order="${Number(order.id)}">Delete</button></td></tr>`;
+      <td>${new Date(order.created_at).toLocaleDateString()}</td><td class="table-actions"><button class="secondary-button" data-open-order="${Number(order.id)}">Invoice</button>${whatsappUrl ? `<a class="secondary-button" href="${whatsappUrl}" target="_blank" rel="noopener noreferrer">Send Invoice via WhatsApp</a>` : '<span class="muted">No customer phone</span>'}<button class="danger-button" data-delete-order="${Number(order.id)}">Delete</button></td></tr>`;
   }).join('') || '<tr><td colspan="8" class="table-empty">No orders found.</td></tr>';
 }
 
 function renderProducts(){
-  document.getElementById('productRows').innerHTML = adminProducts.map(product => `<tr>
+  const filter = document.getElementById('productCategoryFilter');
+  const selectedCategory = filter.value;
+  const categories = [...new Set(adminProducts.map(product => product.category).filter(Boolean))]
+    .sort((a,b) => a.localeCompare(b));
+  filter.innerHTML = `<option value="">All categories (${adminProducts.length})</option>${categories.map(category => {
+    const count = adminProducts.filter(product => product.category === category).length;
+    return `<option value="${adminHtml(category)}">${adminHtml(category)} (${count})</option>`;
+  }).join('')}`;
+  filter.value = categories.includes(selectedCategory) ? selectedCategory : '';
+  const visibleProducts = adminProducts.filter(product => !filter.value || product.category === filter.value);
+  document.getElementById('productRows').innerHTML = visibleProducts.map(product => `<tr>
     <td><img class="admin-product-image" src="${adminHtml(product.image_url || '')}" alt="" loading="lazy"></td>
     <td>${adminHtml(product.name)}<small>${adminHtml((product.colors||[]).join(', '))}${product.sizes?.length ? ' · '+adminHtml(product.sizes.join(', ')) : ''}</small></td>
     <td>${adminHtml(product.category)}</td><td>${adminMoney(product.price)}</td><td>${Number(product.stock)}</td>
     <td>${product.is_active ? 'Published' : 'Draft'}</td>
     <td class="table-actions"><button class="secondary-button" data-edit-product="${Number(product.id)}">Edit</button><button class="danger-button" data-delete-product="${Number(product.id)}">Delete</button></td>
-  </tr>`).join('') || '<tr><td colspan="7" class="table-empty">No products available.</td></tr>';
+  </tr>`).join('') || `<tr><td colspan="7" class="table-empty">${filter.value ? 'No products in this category.' : 'No products available.'}</td></tr>`;
+}
+
+function renderReviews(){
+  const rows = document.getElementById('reviewRows');
+  if(adminReviewsError){
+    rows.innerHTML = `<tr><td colspan="6" class="table-empty">Could not load reviews: ${adminHtml(adminReviewsError.message)}. Run sql/supabase-schema.sql and sql/supabase-admin-setup.sql in Supabase.</td></tr>`;
+    return;
+  }
+  rows.innerHTML = adminReviews.map(review => {
+    const product = adminProducts.find(item => String(item.id) === String(review.product_id));
+    const rating = Math.max(0,Math.min(5,Number(review.rating) || 0));
+    return `<tr><td>${adminHtml(product?.name || `Product ${review.product_id}`)}</td>
+      <td>${adminHtml(review.user_name || 'SwiftBuy customer')}</td>
+      <td><span class="review-stars" aria-label="${rating} out of 5 stars">${'★'.repeat(rating)}${'☆'.repeat(5-rating)}</span></td>
+      <td class="review-table-comment">${adminHtml(review.comment || '')}</td>
+      <td>${new Date(review.created_at).toLocaleDateString()}</td>
+      <td><button class="danger-button" data-delete-review="${adminHtml(review.id)}">Delete</button></td></tr>`;
+  }).join('') || '<tr><td colspan="6" class="table-empty">No reviews found.</td></tr>';
 }
 
 function recordDateMatches(dateValue, from, to){
@@ -275,6 +317,7 @@ function updateProductDiscountPreview(){
 function attachAdminHandlers(){
   document.querySelectorAll('.admin-tab').forEach(button => button.addEventListener('click',() => selectAdminTab(button.dataset.tab)));
   document.getElementById('customerSearch').addEventListener('input',renderCustomers);
+  document.getElementById('productCategoryFilter').addEventListener('change',renderProducts);
   ['orderSearch','orderFrom','orderTo'].forEach(id => document.getElementById(id).addEventListener('input',renderOrders));
   ['recordSearch','recordFrom','recordTo'].forEach(id => document.getElementById(id).addEventListener('input',renderRecords));
 
@@ -304,9 +347,11 @@ function attachAdminHandlers(){
     const invoice = event.target.closest('[data-open-order]');
     const remove = event.target.closest('[data-delete-order]');
     const removePayment = event.target.closest('[data-delete-payment]');
+    const removeReview = event.target.closest('[data-delete-review]');
     if(invoice) openOrderInvoice(Number(invoice.dataset.openOrder));
     if(remove) deleteAdminOrder(Number(remove.dataset.deleteOrder));
     if(removePayment) deleteAdminPayment(Number(removePayment.dataset.deletePayment));
+    if(removeReview) deleteAdminReview(removeReview.dataset.deleteReview);
   });
   document.addEventListener('change',event => {
     const orderStatus = event.target.closest('[data-order-status]');

@@ -227,8 +227,7 @@ create table if not exists public.reviews (
   user_name text,
   rating int not null check (rating between 1 and 5),
   comment text,
-  created_at timestamptz not null default now(),
-  unique (user_id, product_id)
+  created_at timestamptz not null default now()
 );
 create unique index if not exists reviews_user_product_unique
   on public.reviews(user_id, product_id);

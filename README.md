@@ -1,6 +1,6 @@
 # SwiftBuy x Supabase
 
-Responsive storefront with a local product catalogue and optional Supabase-backed products, carts, wishlists, orders, and editable homepage hero content. Product photography in the local catalogue is loaded from Unsplash; catalogue prices and review counts are sample data.
+Responsive storefront with a local product catalogue and optional Supabase-backed products, carts, wishlists, orders, product reviews, and editable homepage hero content. Product photography in the local catalogue is loaded from Unsplash; catalogue prices are sample data.
 
 ## Structure
 ```
@@ -9,6 +9,7 @@ swiftbuy-supabase/
 ├── admin.html            # Role-protected store dashboard
 ├── invoice.html          # Owner/admin-protected order invoice
 ├── reset-password.html   # Supabase recovery link and password form
+├── favicon.svg           # SwiftBuy browser tab icon
 ├── css/
 │   ├── style.css         # Storefront styling
 │   ├── invoice.css       # Invoice and print/PDF styling
@@ -18,6 +19,7 @@ swiftbuy-supabase/
 │   ├── supabase-config.js# Loads public Supabase config from the local server
 │   ├── supabase.js       # DB layer: auth, profiles, orders, payments, products
 │   ├── app.js            # Storefront, cart, required sign-in, checkout and invoice
+│   ├── invoice-whatsapp.js # Shared invoice message and WhatsApp link builder
 │   ├── invoice.js        # Supabase-backed invoice, PDF, print and WhatsApp actions
 │   ├── reset-password.js # Verify recovery token and update password
 │   └── admin.js          # Customer, order, product and payment dashboard
@@ -35,9 +37,9 @@ swiftbuy-supabase/
 
 ## Setup — 5 minutes
 1. Go to https://supabase.com/dashboard > New Project (free) > note the DB password.
-2. In **SQL Editor**, run `sql/supabase-schema.sql`, then run `sql/supabase-admin-setup.sql`. Rerun both scripts after upgrading an existing project; the admin setup creates the editable homepage banner settings.
+2. In **SQL Editor**, run `sql/supabase-schema.sql`, then run `sql/supabase-admin-setup.sql`. Rerun both scripts after upgrading an existing project; they create the review table and RLS policies as well as admin permissions.
 3. Optionally run `sql/supabase-products-seed.sql` to add the starter catalog, Avon examples, and ten new products in each category with Unsplash photos. Avon and additional category prices are samples; verify product details before selling. The script also removes the previously seeded iPhone and Samsung phone listings (but keeps tablets).
-4. Ensure `.env.local` contains `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`. Never put a secret or service_role key in this file.
+4. Ensure `.env.local` contains `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`. Set the public SwiftBuy WhatsApp destination in `js/supabase-config.js` (`SWIFTBUY_CONFIG.whatsapp`). Never put a secret or service_role key in this file.
 5. Start the app with `node server.js` and open `http://127.0.0.1:8000`. Do not open `index.html` directly with a `file://` URL; confirmation links need the HTTP app URL. The local server reads `.env.local`, exposes only the public URL and publishable key through `/api/config`, and blocks access to dotfiles.
 6. In Supabase **Authentication > Providers > Email**, verify email confirmation is enabled. Under **Authentication > URL Configuration**, set the production Site URL and allow the storefront and reset-password routes (for local development, `http://127.0.0.1:8000/**`; for production, `https://swiftbuy-smoky.vercel.app/**`). Configure custom SMTP if confirmation or recovery emails are not delivered reliably.
 7. In **Authentication > Email Templates > Reset Password**, link directly to the recovery page using `<a href="{{ .RedirectTo }}?token_hash={{ .TokenHash }}&amp;type=recovery">Reset password</a>`. The sign-in form's **Forgot password?** action requests the email; the reset page verifies the token and updates the password.
@@ -66,6 +68,7 @@ Checkout requires an authenticated customer. Logged-in users get their cart/wish
 - Profiles: customers can read/update their own profile; admins can read and edit customer details. A database trigger prevents role escalation through the public client.
 - Cart/wishlist and payments: only the owner can read or change their cart/wishlist; payments are created with orders and visible to their owner or admins.
 - Orders: created through the authenticated `place_order` function, which validates stock and prices; customers can read only their own orders and admins can manage all orders.
+- Reviews: publicly readable; authenticated users can create and edit only their own review, with one review per user/product. Only the review owner or a store admin can delete.
 - Avatars are publicly readable for display; uploads are limited to the owner's folder. Product images are public for the storefront and uploads are admin-only.
 - If you get an RLS error, verify both SQL setup files have been run and the intended Auth user has `profiles.role = 'admin'`.
 

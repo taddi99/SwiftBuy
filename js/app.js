@@ -710,11 +710,12 @@ function invoiceMarkup(invoice){
 function showInvoice(invoice){
   prepareStandardModal();
   $('#modalTitle').textContent = 'Order confirmed';
-  const invoiceText = `Invoice ${invoice.invoice_number || invoice.order_number}\nOrder #${invoice.order_number}\nDate: ${new Date(invoice.created_at).toLocaleString()}\nCustomer: ${invoice.customer_name}\nEmail: ${invoice.email}\nPhone: ${invoice.phone}\nItems: ${invoice.items.map(item => `${item.product_name} x ${item.qty} @ ${money(item.unit_price)}`).join('; ')}\nDelivery fee: ${money(invoice.shipping)}\nTotal: ${money(invoice.total)}\nPayment: ${invoice.payment_method}`;
-  const phone = invoice.phone.replace(/\D/g,'');
-  const whatsappText = `Hello ${invoice.customer_name}, Thank you for your order from SwiftBuy. Order #${invoice.order_number} - Total: ${money(invoice.total)}. Your invoice is attached / below:\n${invoiceText}`;
-  const whatsappUrl = `https://wa.me/${phone}?text=${encodeURIComponent(whatsappText)}`;
-  $('#modalBody').innerHTML = `${invoiceMarkup(invoice)}<div class="invoice-actions"><button class="checkout-button" onclick="downloadInvoice()">Download / Print invoice</button><a class="checkout-button" href="invoice.html?order_id=${Number(invoice.id)}" target="_blank" rel="noopener noreferrer">View full invoice</a><a class="checkout-button whatsapp-button" href="${whatsappUrl}" target="_blank" rel="noopener noreferrer">Send Invoice to WhatsApp</a></div><button class="footer-account" onclick="closeModal();closeCart()">Continue shopping</button>`;
+  const invoiceUrl = window.location.protocol === 'file:'
+    ? new URL(`invoice.html?order_id=${Number(invoice.id)}`,window.location.href).href
+    : `${window.location.origin}/invoice?order_id=${Number(invoice.id)}`;
+  const whatsappText = window.buildInvoiceWhatsAppMessage(invoice,invoice.items,invoiceUrl,money);
+  const whatsappUrl = window.buildWhatsAppUrl(window.SWIFTBUY_CONFIG?.whatsapp,whatsappText);
+  $('#modalBody').innerHTML = `${invoiceMarkup(invoice)}<div class="invoice-actions"><button class="checkout-button" onclick="downloadInvoice()">Download / Print invoice</button><a class="checkout-button" href="invoice.html?order_id=${Number(invoice.id)}" target="_blank" rel="noopener noreferrer">View full invoice</a>${whatsappUrl ? `<a class="checkout-button whatsapp-button" href="${whatsappUrl}" target="_blank" rel="noopener noreferrer">Send Invoice via WhatsApp</a>` : '<button class="checkout-button" type="button" disabled title="WhatsApp number is unavailable">Send Invoice via WhatsApp</button>'}</div><button class="footer-account" onclick="closeModal();closeCart()">Continue shopping</button>`;
   $('#modal').classList.add('show');
 }
 function downloadInvoice(){
