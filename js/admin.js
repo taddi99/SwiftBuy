@@ -223,11 +223,8 @@ function renderOrderInvoice(order){
 }
 
 function openOrderInvoice(orderId){
-  const order = adminOrders.find(row => Number(row.id) === Number(orderId));
-  if(!order) return;
-  document.getElementById('adminModalTitle').textContent = 'Order invoice';
-  document.getElementById('adminModalBody').innerHTML = renderOrderInvoice(order);
-  document.getElementById('adminModal').classList.add('show');
+  if(!Number.isSafeInteger(Number(orderId)) || Number(orderId) < 1) return;
+  window.open(`invoice.html?order_id=${Number(orderId)}`, '_blank', 'noopener,noreferrer');
 }
 function closeAdminModal(){ document.getElementById('adminModal').classList.remove('show'); }
 

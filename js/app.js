@@ -496,7 +496,7 @@ function showInvoice(invoice){
   const phone = invoice.phone.replace(/\D/g,'');
   const whatsappText = `Hello ${invoice.customer_name}, Thank you for your order from SwiftBuy. Order #${invoice.order_number} - Total: ${money(invoice.total)}. Your invoice is attached / below:\n${invoiceText}`;
   const whatsappUrl = `https://wa.me/${phone}?text=${encodeURIComponent(whatsappText)}`;
-  $('#modalBody').innerHTML = `${invoiceMarkup(invoice)}<div class="invoice-actions"><button class="checkout-button" onclick="downloadInvoice()">Download / Print invoice</button><a class="checkout-button whatsapp-button" href="${whatsappUrl}" target="_blank" rel="noopener noreferrer">Send Invoice to WhatsApp</a></div><button class="footer-account" onclick="closeModal();closeCart()">Continue shopping</button>`;
+  $('#modalBody').innerHTML = `${invoiceMarkup(invoice)}<div class="invoice-actions"><button class="checkout-button" onclick="downloadInvoice()">Download / Print invoice</button><a class="checkout-button" href="invoice.html?order_id=${Number(invoice.id)}" target="_blank" rel="noopener noreferrer">View full invoice</a><a class="checkout-button whatsapp-button" href="${whatsappUrl}" target="_blank" rel="noopener noreferrer">Send Invoice to WhatsApp</a></div><button class="footer-account" onclick="closeModal();closeCart()">Continue shopping</button>`;
   $('#modal').classList.add('show');
 }
 function downloadInvoice(){
@@ -577,4 +577,5 @@ document.addEventListener('keydown', event => { if(event.key === 'Escape'){ clos
   if(useSupabase) await reloadShopData();
   else updatePriceRange();
   render();
+  if(new URLSearchParams(location.search).get('auth') === 'login') showAuth('login');
 })();

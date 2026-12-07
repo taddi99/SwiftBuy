@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#fff8ec">
+  <title>SwiftBuy Invoice</title>
+  <link rel="preconnect" href="https://cdnjs.cloudflare.com">
+  <link rel="stylesheet" href="css/invoice.css">
+</head>
+<body>
+  <header class="invoice-page-header">
+    <a class="back-to-store" href="index.html" aria-label="Back to SwiftBuy">← SwiftBuy</a>
+  </header>
+  <main class="invoice-page">
+    <div id="invoiceState" class="invoice-state" role="status" aria-live="polite">Loading invoice…</div>
+    <div id="invoiceView" hidden></div>
+  </main>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js" crossorigin="anonymous"></script>
+  <script src="js/invoice.js"></script>
+</body>
+</html>
