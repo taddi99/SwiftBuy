@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#fff8ec">
   <title>Store dashboard — SwiftBuy</title>
+  <link rel="icon" type="image/svg+xml" href="favicon.svg">
   <link rel="stylesheet" href="css/style.css">
 </head>
 <body class="admin-page">
@@ -29,6 +30,7 @@
       <button class="admin-tab active" data-tab="customers">Customers</button>
       <button class="admin-tab" data-tab="orders">Orders</button>
       <button class="admin-tab" data-tab="products">Products</button>
+      <button class="admin-tab" data-tab="reviews">Reviews</button>
       <button class="admin-tab" data-tab="storefront">Storefront</button>
       <button class="admin-tab" data-tab="records">Records</button>
     </nav>
@@ -50,7 +52,7 @@
 
     <section class="admin-view" id="productsView">
       <div class="admin-panel">
-        <div class="admin-panel-heading"><h2>Products</h2><button class="checkout-button" onclick="openProductForm()">Add new product</button></div>
+        <div class="admin-panel-heading"><h2>Products</h2><select class="admin-product-filter" id="productCategoryFilter" aria-label="Filter products by category"></select><button class="checkout-button" onclick="openProductForm()">Add new product</button></div>
         <div class="table-scroll"><table><thead><tr><th>Image</th><th>Name</th><th>Category</th><th>Price</th><th>Stock</th><th>Status</th><th></th></tr></thead><tbody id="productRows"></tbody></table></div>
       </div>
       <section class="admin-panel admin-product-editor" id="productEditor" hidden>
@@ -70,6 +72,13 @@
           <div class="admin-form-actions"><button class="checkout-button" type="submit">Save product</button><button class="secondary-button" type="button" onclick="closeProductForm()">Cancel</button></div>
         </form>
       </section>
+    </section>
+
+    <section class="admin-view" id="reviewsView">
+      <div class="admin-panel">
+        <div class="admin-panel-heading"><h2>Product reviews</h2></div>
+        <div class="table-scroll"><table><thead><tr><th>Product</th><th>Reviewer</th><th>Rating</th><th>Review</th><th>Date</th><th></th></tr></thead><tbody id="reviewRows"></tbody></table></div>
+      </div>
     </section>
 
     <section class="admin-view" id="storefrontView">
@@ -109,6 +118,7 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="js/supabase-config.js"></script>
   <script src="js/supabase.js"></script>
+  <script src="js/invoice-whatsapp.js"></script>
   <script src="js/admin.js"></script>
 </body>
 </html>
