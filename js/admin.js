@@ -162,7 +162,7 @@ function renderCustomerDetail(userId){
   if(!customer) return;
   const orders = adminOrders.filter(order => order.user_id === userId);
   const totals = customerOrderTotals(userId);
-  const whatsappUrl = window.buildWhatsAppUrl(customer.phone,`Hello ${customer.full_name || 'there'}, thanks for shopping with SwiftBuy. How can we help?`);
+  const whatsappUrl = window.buildWhatsAppUrl(customer.phone,`Hello ${window.whatsappPlainText(customer.full_name || 'there')}, thanks for shopping with SwiftBuy. How can we help?`);
   document.getElementById('adminModalTitle').textContent = `${customer.full_name || 'Customer'} — Customer profile`;
   document.getElementById('adminModalBody').innerHTML = `<div class="customer-detail-summary"><p><b>Phone:</b> ${adminHtml(customer.phone || '—')}</p><p><b>Email:</b> ${adminHtml(customer.email || '—')}</p><p><b>Total spent:</b> ${adminMoney(totals.spent)}</p><p><b>Orders:</b> ${totals.count}</p>${whatsappUrl ? `<a class="checkout-button admin-modal-action" data-customer-whatsapp href="${whatsappUrl}" target="_blank" rel="noopener noreferrer">Message on WhatsApp</a>` : '<span class="muted">No customer phone is available for WhatsApp.</span>'}</div>
     <form class="customer-edit-form" id="customerEditForm" data-customer-id="${adminHtml(customer.id)}">
@@ -535,10 +535,13 @@ async function updateOrderStatus(select){
 }
 
 function orderStatusMessage(order,status){
+  const customerName = window.whatsappPlainText(order.customer_name || 'Customer');
+  const orderNumber = window.whatsappPlainText(order.order_number);
   if(status === 'confirmed'){
-    return `Hello ${order.customer_name || 'Customer'}, your SwiftBuy order ${order.order_number} is confirmed! Total: ${adminMoney(order.total)}. We will update you when it ships.`;
+    return `Hello ${customerName}, your SwiftBuy order ${orderNumber} is confirmed! Total: ${adminMoney(order.total)}. We will update you when it ships.`;
   }
-  if(status === 'shipped') return `Hello ${order.customer_name || 'Customer'}, your SwiftBuy order ${order.order_number} is on its way! 🚚`;
+  if(status === 'shipped') return `Hello ${customerName}, your SwiftBuy order ${orderNumber} is on its way!`;
+  if(status === 'delivered') return `Hello ${customerName}, your SwiftBuy order ${orderNumber} has been delivered. Thank you for shopping with SwiftBuy!`;
   return '';
 }
 

@@ -446,7 +446,6 @@ begin
     subtotal := subtotal + product_row.price * item_qty;
   end loop;
 
-  if subtotal - discount < 75 then shipping := 6.99; end if;
   order_total := subtotal - discount + shipping;
 
   insert into public.orders (

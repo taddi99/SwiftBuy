@@ -12,10 +12,10 @@ const DEFAULT_STOREFRONT_SETTINGS = Object.freeze({
   headline_first:'Everything you love,',
   headline_second:'delivered',
   headline_highlight:'fast.',
-  description:'Top-rated tech, fashion and home picks with free shipping over $75 and easy 30-day returns.',
+  description:'Top-rated tech, fashion and home picks with free delivery on every order and easy 30-day returns.',
   cta_label:'Shop the sale',
   note_one:'Featured deal ends soon',
-  note_two:'Free shipping over $75'
+  note_two:'Free delivery on every order'
 });
 
 async function initSupabase(){
