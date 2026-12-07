@@ -246,6 +246,14 @@ async function showAuth(mode='login'){
     ? `<h1>Create your account</h1><p class="auth-subtitle">Join SwiftBuy in seconds</p><form class="auth-form" onsubmit="handleAuthSubmit(event)"><label>Full Name<input name="full_name" type="text" autocomplete="name" placeholder="Your full name" maxlength="120" required></label><label>Email<input name="email" type="email" autocomplete="email" placeholder="you@example.com" required></label><label>Phone Number<input name="phone" type="tel" autocomplete="tel" placeholder="+263771234567" pattern="\\+[1-9][0-9]{7,14}" title="Include country code, e.g. +263771234567" required></label><label>Password<span class="auth-password-wrap"><input id="authPassword" name="password" type="password" autocomplete="new-password" placeholder="••••••••" minlength="8" required><button class="password-toggle" type="button" aria-label="Show password" aria-pressed="false" onclick="toggleAuthPassword('authPassword',this)">${passwordEyeIcon()}</button></span></label><label>Confirm Password<span class="auth-password-wrap"><input id="authConfirmPassword" name="confirm_password" type="password" autocomplete="new-password" placeholder="••••••••" minlength="8" required><button class="password-toggle" type="button" aria-label="Show password" aria-pressed="false" onclick="toggleAuthPassword('authConfirmPassword',this)">${passwordEyeIcon()}</button></span></label><p class="form-message auth-message" id="authMessage" role="status" aria-live="polite"></p><button class="auth-submit" type="submit">Create account</button></form><p class="auth-switch">Already have an account? <button type="button" onclick="showAuth('login')">Log in</button></p>`
     : `<h1>Welcome Back</h1><p class="auth-subtitle">Sign in to continue to SwiftBuy</p><form class="auth-form" onsubmit="handleAuthSubmit(event)"><label>Email<input name="email" type="email" autocomplete="email" placeholder="you@example.com" required></label><label>Phone Number<input name="phone" type="tel" autocomplete="tel" placeholder="+263771234567" pattern="\\+[1-9][0-9]{7,14}" title="Include country code, e.g. +263771234567" required></label><label>Password<span class="auth-password-wrap"><input id="authPassword" name="password" type="password" autocomplete="current-password" placeholder="••••••••" required><button class="password-toggle" type="button" aria-label="Show password" aria-pressed="false" onclick="toggleAuthPassword('authPassword',this)">${passwordEyeIcon()}</button></span></label><p class="form-message auth-message" id="authMessage" role="status" aria-live="polite"></p><button class="auth-submit" type="submit">Continue</button></form><div class="auth-divider"></div><button class="google-button" type="button" onclick="showGoogleAuthNotice()"><span class="google-mark" aria-hidden="true">G</span>or continue with Google</button><p class="auth-switch">Don't have an account? <button type="button" onclick="showAuth('signup')">Sign up</button></p>`;
   $('#authPanelContent').innerHTML = content;
+  const authMessage = $('#authPanelContent .auth-message');
+  if(authMessage){
+    const recovery = document.createElement('div');
+    recovery.id = 'authRecovery';
+    recovery.className = 'auth-recovery';
+    recovery.hidden = true;
+    authMessage.insertAdjacentElement('afterend', recovery);
+  }
   $('#modalBox').classList.add('auth-modal');
   $('#modal').classList.add('auth-modal-overlay');
   $('#modalContent').hidden = true;
@@ -271,13 +279,42 @@ function showGoogleAuthNotice(){
   if(message) message.textContent = 'Google sign-in is not configured for this store yet. Use email, phone number, and password.';
 }
 
+async function resendConfirmationEmail(){
+  const emailInput = $('#authPanelContent .auth-form input[name="email"]');
+  const message = $('#authMessage');
+  const recovery = $('#authRecovery');
+  if(!emailInput || !emailInput.value.trim() || !emailInput.checkValidity()){
+    if(message) message.textContent = 'Enter a valid email address above.';
+    emailInput?.focus();
+    return;
+  }
+  const button = recovery?.querySelector('button');
+  if(button) button.disabled = true;
+  if(message) message.textContent = 'Sending confirmation email…';
+  try{
+    await resendSignupConfirmation(emailInput.value.trim());
+    if(message) message.textContent = 'Confirmation email sent. Check your inbox and spam folder.';
+    if(recovery) recovery.hidden = true;
+  }catch(error){
+    console.error('Could not resend confirmation email:', error);
+    if(message) message.textContent = 'Could not resend confirmation email: ' + error.message;
+  }finally{
+    if(button?.isConnected) button.disabled = false;
+  }
+}
+
 async function handleAuthSubmit(event){
   event.preventDefault();
   const form = event.currentTarget;
   const button = form.querySelector('button[type="submit"]');
   const message = $('#authMessage');
+  const recovery = $('#authRecovery');
   const email = form.elements.email.value.trim();
   const phone = form.elements.phone.value.trim();
+  if(recovery){
+    recovery.hidden = true;
+    recovery.innerHTML = '';
+  }
   button.disabled = true;
   message.textContent = 'Please wait…';
   try{
@@ -308,13 +345,20 @@ async function handleAuthSubmit(event){
   }catch(error){
     console.error('Account sign-in failed:', error);
     const detail = error.message || 'Could not complete sign in. Please try again.';
-    message.textContent = /email and phone number do not match|phone number does not match/i.test(detail)
+    const emailNotConfirmed = /email not confirmed|email_not_confirmed/i.test(detail);
+    message.textContent = emailNotConfirmed
+      ? 'Email not confirmed. Resend the confirmation email to continue.'
+      : /email and phone number do not match|phone number does not match/i.test(detail)
       ? 'Phone number does not match this email.'
       : /invalid login credentials/i.test(detail)
       ? 'Incorrect email or password.'
       : /already registered|already exists/i.test(detail)
       ? 'An account with this email already exists. Log in instead.'
       : detail;
+    if(recovery && emailNotConfirmed){
+      recovery.hidden = false;
+      recovery.innerHTML = '<button type="button" onclick="resendConfirmationEmail()">Resend confirmation email</button>';
+    }
     button.disabled = false;
   }
 }

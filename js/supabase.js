@@ -244,13 +244,19 @@ async function dbAdminDeleteOrder(id){
 }
 
 // --- Auth ---
+function getEmailConfirmationRedirectUrl(){
+  const currentUrl = new URL(window.location.href);
+  if(currentUrl.protocol === 'file:') return 'http://127.0.0.1:8000/index.html';
+  return new URL('./index.html', currentUrl).href;
+}
+
 async function signUp(email, password, fullName, phone){
   const { data, error } = await supabaseClient.auth.signUp({
     email,
     password,
     options:{
       data:{full_name:fullName,phone},
-      emailRedirectTo:new URL('./index.html',window.location.href).href
+      emailRedirectTo:getEmailConfirmationRedirectUrl()
     }
   });
   if(error) throw error;
@@ -259,6 +265,14 @@ async function signUp(email, password, fullName, phone){
   }
   supabaseUser = data.session?.user || null;
   return {confirmationRequired:!data.session};
+}
+async function resendSignupConfirmation(email){
+  const { error } = await supabaseClient.auth.resend({
+    type:'signup',
+    email,
+    options:{emailRedirectTo:getEmailConfirmationRedirectUrl()}
+  });
+  if(error) throw error;
 }
 async function signIn(email, phone, password){
   const { data, error } = await supabaseClient.auth.signInWithPassword({email,password});
