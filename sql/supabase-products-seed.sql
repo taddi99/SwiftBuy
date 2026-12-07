@@ -6,7 +6,7 @@ insert into public.products (
   name, category, price, old_price, image_url, description
 )
 select
-  seed.name, seed.category, seed.price, seed.old_price, seed.image_url, seed.description
+  seed.name, seed.category, seed.price, NULL::numeric, seed.image_url, seed.description
 from (values
   ('Aero Wireless Headphones', 'Electronics', 129, 189, 'https://images.unsplash.com/photo-1505740420928-5e560c06d30e?auto=format&fit=crop&w=900&q=85', 'Comfort-fit wireless headphones with rich sound, clear calls and all-day battery life.'),
   ('Pulse Smart Watch', 'Electronics', 199, 259, 'https://images.unsplash.com/photo-1523275335684-37898b6baf30?auto=format&fit=crop&w=900&q=85', 'A bright everyday smartwatch with activity tracking, notifications and a long-lasting battery.'),
