@@ -29,7 +29,7 @@ swiftbuy-supabase/
 ## Setup — 5 minutes
 1. Go to https://supabase.com/dashboard > New Project (free) > note the DB password.
 2. In **SQL Editor**, run `sql/supabase-schema.sql`, then run `sql/supabase-admin-setup.sql`. Rerun both scripts after upgrading an existing project; the admin setup creates the editable homepage banner settings.
-3. Optionally run `sql/supabase-products-seed.sql` to add the starter catalog, phone listings from the supplied price sheets, Avon examples, and Unsplash photos. Phone prices are transcribed from the images; Avon and additional category prices are samples. Verify all prices and product details before selling.
+3. Optionally run `sql/supabase-products-seed.sql` to add the starter catalog, Avon examples, and a few additional category products with Unsplash photos. Avon and additional category prices are samples; verify product details before selling. The script also removes the previously seeded iPhone and Samsung phone listings (but keeps tablets).
 4. Ensure `.env.local` contains `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`. Never put a secret or service_role key in this file.
 5. Start the app with `node server.js` and open `http://127.0.0.1:8000`. The local server reads `.env.local`, exposes only the public URL and publishable key through `/api/config`, and blocks access to dotfiles.
 6. In Supabase **Authentication > URL Configuration**, add your storefront URL (for local development, `http://127.0.0.1:8000/index.html`) to the allowed Redirect URLs so confirmation links can return to the app.
