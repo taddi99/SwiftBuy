@@ -220,6 +220,19 @@ alter table public.payments drop constraint if exists payments_user_id_fkey;
 alter table public.payments add constraint payments_user_id_fkey
   foreign key (user_id) references auth.users(id) on delete set null;
 
+create table if not exists public.reviews (
+  id uuid primary key default gen_random_uuid(),
+  product_id text not null,
+  user_id uuid not null references auth.users(id) on delete cascade,
+  user_name text,
+  rating int not null check (rating between 1 and 5),
+  comment text,
+  created_at timestamptz not null default now(),
+  unique (user_id, product_id)
+);
+create unique index if not exists reviews_user_product_unique
+  on public.reviews(user_id, product_id);
+
 create or replace function public.sync_cancelled_order_stock()
 returns trigger
 language plpgsql
@@ -277,6 +290,25 @@ alter table public.wishlist_items enable row level security;
 alter table public.orders enable row level security;
 alter table public.order_items enable row level security;
 alter table public.payments enable row level security;
+alter table public.reviews enable row level security;
+
+revoke all on public.reviews from anon, authenticated;
+grant select on public.reviews to anon, authenticated;
+grant insert, update, delete on public.reviews to authenticated;
+
+drop policy if exists "reviews are public" on public.reviews;
+create policy "reviews are public" on public.reviews
+  for select to anon, authenticated using (true);
+drop policy if exists "users insert own reviews" on public.reviews;
+create policy "users insert own reviews" on public.reviews
+  for insert to authenticated with check (auth.uid() = user_id);
+drop policy if exists "users update own reviews" on public.reviews;
+create policy "users update own reviews" on public.reviews
+  for update to authenticated using (auth.uid() = user_id)
+  with check (auth.uid() = user_id);
+drop policy if exists "users delete own reviews" on public.reviews;
+create policy "users delete own reviews" on public.reviews
+  for delete to authenticated using (auth.uid() = user_id);
 
 -- Products: everyone can read active products
 drop policy if exists "products read" on public.products;

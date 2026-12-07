@@ -36,6 +36,40 @@ async function dbGetProducts(){
   if(error) throw error;
   return data.map(p=>({ id:p.id, name:p.name, cat:p.category, price:Number(p.price), old:Number(p.old_price||p.price), rating:Number(p.rating||4.5), reviews:p.reviews||0, image_url:p.image_url||'', desc:p.description||'', stock:p.stock, colors:p.colors||[], sizes:p.sizes||[] }));
 }
+async function dbGetReviewSummaries(productIds){
+  if(!productIds.length) return [];
+  const { data, error } = await supabaseClient.from('reviews')
+    .select('product_id,rating').in('product_id',productIds.map(String));
+  if(error) throw error;
+  return data || [];
+}
+async function dbGetProductReviews(productId){
+  const { data, error } = await supabaseClient.from('reviews')
+    .select('id,product_id,user_id,user_name,rating,comment,created_at')
+    .eq('product_id',String(productId)).order('created_at',{ascending:false});
+  if(error) throw error;
+  return data || [];
+}
+async function dbCreateReview({productId,userName,rating,comment}){
+  if(!supabaseUser) throw new Error('Sign in before writing a review.');
+  const { data, error } = await supabaseClient.from('reviews').insert({
+    product_id:String(productId),user_id:supabaseUser.id,user_name:userName,rating,comment
+  }).select('id,product_id,user_id,user_name,rating,comment,created_at').single();
+  if(error) throw error;
+  return data;
+}
+async function dbUpdateReview(reviewId,{rating,comment}){
+  if(!supabaseUser) throw new Error('Sign in before editing a review.');
+  const { data, error } = await supabaseClient.from('reviews').update({rating,comment})
+    .eq('id',reviewId).eq('user_id',supabaseUser.id).select('id').single();
+  if(error) throw error;
+  return data;
+}
+async function dbDeleteReview(reviewId){
+  if(!supabaseUser) throw new Error('Sign in before deleting a review.');
+  const { error } = await supabaseClient.from('reviews').delete().eq('id',reviewId);
+  if(error) throw error;
+}
 
 // --- Cart (DB when logged in, localStorage as guest fallback) ---
 async function dbGetCart(){
@@ -211,6 +245,19 @@ async function dbAdminGetOrderItems(){
 async function dbAdminGetPayments(){
   if(!isStoreAdmin) throw new Error('Admin access required.');
   return dbSelectAll('payments');
+}
+async function dbAdminGetReviews(){
+  if(!isStoreAdmin) throw new Error('Admin access required.');
+  const { data, error } = await supabaseClient.from('reviews')
+    .select('id,product_id,user_id,user_name,rating,comment,created_at')
+    .order('created_at',{ascending:false});
+  if(error) throw error;
+  return data || [];
+}
+async function dbAdminDeleteReview(id){
+  if(!isStoreAdmin) throw new Error('Admin access required.');
+  const { error } = await supabaseClient.from('reviews').delete().eq('id',id);
+  if(error) throw error;
 }
 async function dbAdminSetOrderStatus(id, status){
   if(!isStoreAdmin) throw new Error('Admin access required.');

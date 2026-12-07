@@ -130,6 +130,11 @@ create policy "payments admin delete"
 grant update, delete on public.orders, public.payments to authenticated;
 grant select, update on public.profiles to authenticated;
 
+grant delete on public.reviews to authenticated;
+drop policy if exists "reviews admin delete" on public.reviews;
+create policy "reviews admin delete" on public.reviews
+  for delete to authenticated using ((select public.is_store_admin()));
+
 -- Homepage hero content is publicly readable and editable only by store admins.
 create table if not exists public.storefront_settings (
   id boolean primary key default true check (id),
