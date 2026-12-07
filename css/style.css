@@ -278,7 +278,15 @@ a{color:inherit;text-decoration:none}
 .product-admin-form textarea{min-height:96px;resize:vertical}
 .product-admin-form input:focus,.product-admin-form select:focus,.product-admin-form textarea:focus{outline:2px solid rgba(255,74,36,.2);border-color:#ff4a24}
 .discount-preview{margin:0;padding:11px 13px;border:1px solid #f1dfd2;border-radius:10px;background:#fff8f1;color:#6b5445;font-size:13px;font-weight:600}
-.admin-view#storefrontView .admin-panel{max-width:900px;padding:24px;border:1px solid #eee3d7;border-radius:18px;background:#fff;box-shadow:0 12px 30px rgba(41,29,17,.05)}
+.admin-view#storefrontView .admin-panel{max-width:900px;padding:24px;border:1px solid #443a32;border-radius:18px;background:radial-gradient(ellipse at 94% 13%,rgba(255,74,36,.42),transparent 20%),radial-gradient(ellipse at 87% 90%,rgba(255,194,44,.2),transparent 14%),#171411;color:#fff;box-shadow:0 12px 30px rgba(41,29,17,.16)}
+.admin-view#storefrontView .admin-panel h2{color:#fff}
+.admin-view#storefrontView .admin-help{color:#d4cec6}
+.admin-view#storefrontView .product-admin-form label{color:#f5eee6}
+.admin-view#storefrontView .product-admin-form input,.admin-view#storefrontView .product-admin-form textarea{border-color:#6a5a4b;background:#fffaf2;color:#171411}
+.admin-view#storefrontView .product-admin-form input:focus,.admin-view#storefrontView .product-admin-form textarea:focus{border-color:#ff4a24;outline:2px solid rgba(255,201,40,.35)}
+#storefrontMessage{color:#ffe0a0}
+#storefrontForm .checkout-button{background:#ff4a24;color:#fff}
+#storefrontForm .checkout-button:hover{background:#ffc928;color:#171411}
 .product-admin-form .check-row{display:flex;align-items:center;gap:9px}
 .product-admin-form .check-row input{width:17px;min-height:17px;margin:0;accent-color:#ff4a24}
 .admin-form-actions{display:flex;gap:9px}
