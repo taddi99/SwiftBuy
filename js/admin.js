@@ -6,6 +6,7 @@ let adminPayments = [];
 
 const adminStatus = document.getElementById('adminStatus');
 const productForm = document.getElementById('productForm');
+const storefrontForm = document.getElementById('storefrontForm');
 const adminMoney = amount => '$' + Number(amount || 0).toFixed(2);
 const adminHtml = value => String(value ?? '').replace(/[&<>"']/g, char => ({
   '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;'
@@ -30,10 +31,21 @@ async function initializeAdminPage(){
     const profile = await dbGetProfile();
     document.getElementById('adminGreeting').textContent = profile?.full_name || supabaseUser.email || 'Store admin';
     await loadAdminData();
+    await loadStorefrontSettings();
     attachAdminHandlers();
   }catch(error){
     console.error('Could not initialize admin dashboard:', error);
     if(adminStatus) adminStatus.textContent = 'Could not load the dashboard: ' + error.message;
+  }
+}
+
+async function loadStorefrontSettings(){
+  try{
+    const settings = {...DEFAULT_STOREFRONT_SETTINGS,...await dbGetStorefrontSettings()};
+    Object.keys(DEFAULT_STOREFRONT_SETTINGS).forEach(key => { storefrontForm.elements[key].value = settings[key]; });
+  }catch(error){
+    console.error('Could not load homepage banner settings:',error);
+    document.getElementById('storefrontMessage').textContent = 'Could not load homepage banner settings: ' + error.message + '. Verify sql/supabase-admin-setup.sql has been run.';
   }
 }
 
@@ -285,6 +297,24 @@ function attachAdminHandlers(){
     if(paymentStatus) updatePaymentStatus(paymentStatus);
   });
   productForm.addEventListener('submit',saveAdminProduct);
+  storefrontForm.addEventListener('submit',saveStorefrontSettings);
+}
+
+async function saveStorefrontSettings(event){
+  event.preventDefault();
+  const button = storefrontForm.querySelector('button[type="submit"]');
+  const message = document.getElementById('storefrontMessage');
+  const settings = Object.fromEntries(Object.keys(DEFAULT_STOREFRONT_SETTINGS).map(key => [key,storefrontForm.elements[key].value.trim()]));
+  button.disabled = true;
+  message.textContent = 'Saving homepage banner…';
+  try{
+    const savedSettings = await dbAdminSaveStorefrontSettings(settings);
+    Object.keys(DEFAULT_STOREFRONT_SETTINGS).forEach(key => { storefrontForm.elements[key].value = savedSettings[key]; });
+    message.textContent = 'Homepage banner saved.';
+  }catch(error){
+    console.error('Could not save homepage banner settings:',error);
+    message.textContent = 'Could not save homepage banner settings: ' + error.message;
+  }finally{ button.disabled = false; }
 }
 
 async function updateOrderStatus(select){

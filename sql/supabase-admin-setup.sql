@@ -130,6 +130,47 @@ create policy "payments admin delete"
 grant update, delete on public.orders, public.payments to authenticated;
 grant select, update on public.profiles to authenticated;
 
+-- Homepage hero content is publicly readable and editable only by store admins.
+create table if not exists public.storefront_settings (
+  id boolean primary key default true check (id),
+  sale_tag text not null,
+  headline_first text not null,
+  headline_second text not null,
+  headline_highlight text not null,
+  description text not null,
+  cta_label text not null,
+  promo_offer text not null,
+  note_one text not null,
+  note_two text not null,
+  updated_at timestamptz not null default now()
+);
+alter table public.storefront_settings enable row level security;
+grant select on public.storefront_settings to anon, authenticated;
+grant insert, update on public.storefront_settings to authenticated;
+
+drop policy if exists "storefront settings are public" on public.storefront_settings;
+create policy "storefront settings are public"
+  on public.storefront_settings for select
+  using (true);
+drop policy if exists "storefront settings admin insert" on public.storefront_settings;
+create policy "storefront settings admin insert"
+  on public.storefront_settings for insert to authenticated
+  with check ((select public.is_store_admin()));
+drop policy if exists "storefront settings admin update" on public.storefront_settings;
+create policy "storefront settings admin update"
+  on public.storefront_settings for update to authenticated
+  using ((select public.is_store_admin()))
+  with check ((select public.is_store_admin()));
+
+insert into public.storefront_settings (
+  id, sale_tag, headline_first, headline_second, headline_highlight,
+  description, cta_label, promo_offer, note_one, note_two
+) values (
+  true, '✧ SPRING SALE · ENDS SUNDAY', 'Everything you love,', 'delivered',
+  'fast.', 'Top-rated tech, fashion and home picks with free shipping over $75 and easy 30-day returns.',
+  'Shop the sale', '10% off', 'Featured deal ends soon', 'Free shipping over $75'
+) on conflict (id) do nothing;
+
 insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
 values ('product-images', 'product-images', true, 10485760, array['image/jpeg','image/png','image/webp','image/gif'])
 on conflict (id) do update set

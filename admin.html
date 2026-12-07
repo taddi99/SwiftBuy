@@ -10,7 +10,7 @@
 <body class="admin-page">
   <header class="admin-header">
     <div class="page-width admin-header-inner">
-      <a class="logo" href="index.html"><span class="logo-mark">↯</span>SwiftBuy</a>
+      <a class="logo" href="index.html"><span class="logo-mark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 4h2l2.2 11.2a2 2 0 0 0 2 1.6h8.5a2 2 0 0 0 1.9-1.4L22 8H6"/><circle cx="10" cy="20" r="1"/><circle cx="18" cy="20" r="1"/></svg></span>SwiftBuy</a>
       <div class="admin-header-actions"><span id="adminGreeting"></span><a class="footer-account" href="index.html">View store</a><button class="checkout-button" onclick="adminSignOut()">Logout</button></div>
     </div>
   </header>
@@ -29,6 +29,7 @@
       <button class="admin-tab active" data-tab="customers">Customers</button>
       <button class="admin-tab" data-tab="orders">Orders</button>
       <button class="admin-tab" data-tab="products">Products</button>
+      <button class="admin-tab" data-tab="storefront">Storefront</button>
       <button class="admin-tab" data-tab="records">Records</button>
     </nav>
 
@@ -66,6 +67,23 @@
           <label class="check-row"><input name="is_active" type="checkbox" checked> Publish this product</label>
           <p class="form-message" id="productMessage" role="status" aria-live="polite"></p>
           <div class="admin-form-actions"><button class="checkout-button" type="submit">Save product</button><button class="secondary-button" type="button" onclick="closeProductForm()">Cancel</button></div>
+        </form>
+      </section>
+    </section>
+
+    <section class="admin-view" id="storefrontView">
+      <section class="admin-panel">
+        <div class="admin-panel-heading"><h2>Homepage banner</h2></div>
+        <p class="admin-help">Edit the announcement, headline, and messages shown in the homepage hero.</p>
+        <form id="storefrontForm" class="product-admin-form">
+          <label>Sale badge<input name="sale_tag" required maxlength="100"></label>
+          <div class="row"><label>Headline line 1<input name="headline_first" required maxlength="80"></label><label>Headline line 2<input name="headline_second" required maxlength="80"></label></div>
+          <label>Highlighted headline text<input name="headline_highlight" required maxlength="50"></label>
+          <label>Description<textarea name="description" rows="3" required maxlength="300"></textarea></label>
+          <div class="row"><label>Shop button label<input name="cta_label" required maxlength="40"></label><label>Promo offer text<input name="promo_offer" required maxlength="40"></label></div>
+          <div class="row"><label>Banner note 1<input name="note_one" required maxlength="80"></label><label>Banner note 2<input name="note_two" required maxlength="80"></label></div>
+          <p class="form-message" id="storefrontMessage" role="status" aria-live="polite"></p>
+          <div class="admin-form-actions"><button class="checkout-button" type="submit">Save homepage banner</button></div>
         </form>
       </section>
     </section>

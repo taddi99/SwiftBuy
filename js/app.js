@@ -6,6 +6,7 @@ let pendingCheckout = false;
 let accountDisplayName = '';
 let currentInvoice = null;
 let authMode = 'login';
+let storefrontSettings = {...DEFAULT_STOREFRONT_SETTINGS};
 const $ = selector => document.querySelector(selector);
 const money = amount => '$' + Number(amount || 0).toFixed(2);
 const escapeHtml = value => String(value ?? '').replace(/[&<>"']/g, char => ({
@@ -36,6 +37,17 @@ function renderFeaturedProduct(){
     <button class="deal-button" onclick="openProduct(${Number(product.id)})">Quick view & add</button>`;
 }
 
+function renderStorefrontSettings(){
+  const settings = storefrontSettings;
+  $('#heroSaleTag').textContent = settings.sale_tag;
+  $('#heroTitle').innerHTML = `${escapeHtml(settings.headline_first)}<br>${escapeHtml(settings.headline_second)} <span>${escapeHtml(settings.headline_highlight)}</span>`;
+  $('#heroDescription').textContent = settings.description;
+  $('#heroCta').firstChild.textContent = settings.cta_label + ' ';
+  $('#heroPromoOffer').textContent = settings.promo_offer;
+  $('#heroNoteOne').textContent = `◷  ${settings.note_one}`;
+  $('#heroNoteTwo').textContent = `♧  ${settings.note_two}`;
+}
+
 function render(){
   const query = ($('#searchInput').value || '').trim().toLowerCase();
   const category = $('#catFilter').value;
@@ -57,7 +69,7 @@ function render(){
       ? `<span class="stars">★★★★★</span> ${Number(product.rating || 0).toFixed(1)} (${Number(product.reviews).toLocaleString()})`
       : '<span class="muted">No reviews yet</span>';
     return `
-      <article class="card">
+      <article class="card" onclick="if(!event.target.closest('button'))openProduct(${Number(product.id)})">
         <div class="card-visual" style="--tone:${escapeHtml(product.tone || '#f4e9de')}">
           <img src="${escapeHtml(imageUrl(product))}" alt="${escapeHtml(product.name)}" loading="lazy">
           ${product.badge ? `<span class="card-badge">${escapeHtml(product.badge)}</span>` : ''}
@@ -77,6 +89,7 @@ function render(){
     ? 'Supabase is connected, but there are no active products in your products table yet.'
     : 'No products match those filters. Try another search or price range.'}</p>`;
   renderFeaturedProduct();
+  renderStorefrontSettings();
   updateCartUI();
   updateAccountHeader();
 }
@@ -468,6 +481,12 @@ async function reloadShopData(){
     products = [];
     render();
     return;
+  }
+  try{
+    storefrontSettings = {...DEFAULT_STOREFRONT_SETTINGS,...await dbGetStorefrontSettings()};
+  }catch(error){
+    console.error('Could not load homepage banner settings:', error);
+    storefrontSettings = {...DEFAULT_STOREFRONT_SETTINGS};
   }
   try{
     const savedCart = await dbGetCart();

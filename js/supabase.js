@@ -7,6 +7,17 @@ let supabaseClient = null;
 let supabaseUser = null;
 let useSupabase = false;
 let isStoreAdmin = false;
+const DEFAULT_STOREFRONT_SETTINGS = Object.freeze({
+  sale_tag:'✧ SPRING SALE · ENDS SUNDAY',
+  headline_first:'Everything you love,',
+  headline_second:'delivered',
+  headline_highlight:'fast.',
+  description:'Top-rated tech, fashion and home picks with free shipping over $75 and easy 30-day returns.',
+  cta_label:'Shop the sale',
+  promo_offer:'10% off',
+  note_one:'Featured deal ends soon',
+  note_two:'Free shipping over $75'
+});
 
 async function initSupabase(){
   if(!window.SUPABASE_URL || !window.SUPABASE_ANON_KEY){ console.warn('SwiftBuy: Supabase not configured — using local products.'); return false; }
@@ -69,6 +80,18 @@ async function dbIsStoreAdmin(){
   const { data, error } = await supabaseClient.rpc('is_store_admin');
   if(error) throw error;
   return data === true;
+}
+async function dbGetStorefrontSettings(){
+  const { data, error } = await supabaseClient.from('storefront_settings').select('*').eq('id',true).single();
+  if(error) throw error;
+  return data;
+}
+async function dbAdminSaveStorefrontSettings(settings){
+  if(!isStoreAdmin) throw new Error('Admin access required.');
+  const { data, error } = await supabaseClient.from('storefront_settings')
+    .upsert({id:true,...settings,updated_at:new Date().toISOString()},{onConflict:'id'}).select('*').single();
+  if(error) throw error;
+  return data;
 }
 async function dbGetAdminProducts(){
   return dbSelectAll('products', '*', 'created_at');

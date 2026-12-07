@@ -1,6 +1,6 @@
 # SwiftBuy x Supabase
 
-Responsive storefront with a local product catalogue and optional Supabase-backed products, carts, wishlists, and orders. Product photography in the local catalogue is loaded from Unsplash; catalogue prices and review counts are sample data.
+Responsive storefront with a local product catalogue and optional Supabase-backed products, carts, wishlists, orders, and editable homepage hero content. Product photography in the local catalogue is loaded from Unsplash; catalogue prices and review counts are sample data.
 
 ## Structure
 ```
@@ -18,7 +18,7 @@ swiftbuy-supabase/
 ├── api/config.js         # Vercel function for public Supabase config
 ├── sql/
 │   ├── supabase-schema.sql       # Base schema and storefront policies
-│   ├── supabase-admin-setup.sql  # Secure product-entry permissions
+│   ├── supabase-admin-setup.sql  # Secure product-entry and homepage settings permissions
 │   ├── grant-admin.sql           # Grants product access to store admin
 │   └── supabase-products-seed.sql # Optional Unsplash-photo starter catalog
 ├── vercel.json           # Static Vercel deployment config
@@ -28,7 +28,7 @@ swiftbuy-supabase/
 
 ## Setup — 5 minutes
 1. Go to https://supabase.com/dashboard > New Project (free) > note the DB password.
-2. In **SQL Editor**, run `sql/supabase-schema.sql`, then run `sql/supabase-admin-setup.sql`. Rerun both scripts after upgrading an existing project.
+2. In **SQL Editor**, run `sql/supabase-schema.sql`, then run `sql/supabase-admin-setup.sql`. Rerun both scripts after upgrading an existing project; the admin setup creates the editable homepage banner settings.
 3. Optionally run `sql/supabase-products-seed.sql` to add the starter catalog with Unsplash photos. Product names, prices, and stock are sample values; verify them before selling.
 4. Ensure `.env.local` contains `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`. Never put a secret or service_role key in this file.
 5. Start the app with `node server.js` and open `http://127.0.0.1:8000`. The local server reads `.env.local`, exposes only the public URL and publishable key through `/api/config`, and blocks access to dotfiles.

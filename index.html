@@ -11,17 +11,17 @@
 <body>
   <header class="site-header">
     <nav class="nav-main page-width" aria-label="Main navigation">
-      <a class="logo" href="#" aria-label="SwiftBuy home"><span class="logo-mark">↯</span>SwiftBuy</a>
+      <a class="logo" href="#" aria-label="SwiftBuy home"><span class="logo-mark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 4h2l2.2 11.2a2 2 0 0 0 2 1.6h8.5a2 2 0 0 0 1.9-1.4L22 8H6"/><circle cx="10" cy="20" r="1"/><circle cx="18" cy="20" r="1"/></svg></span>SwiftBuy</a>
       <label class="search">
         <span aria-hidden="true">⌕</span>
         <input id="searchInput" type="search" placeholder="Search headphones, sneakers, serum..." aria-label="Search products">
       </label>
       <div class="nav-actions">
-        <button class="action-button" onclick="showWishlist()"><span aria-hidden="true">♡</span> Wishlist <span id="wishCount">(0)</span></button>
-        <button class="bag-button" onclick="openCart()"><span aria-hidden="true">▣</span> Bag <span class="bag-count" id="cartCount">0</span></button>
+        <button class="action-button" onclick="showWishlist()"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.8 8.7c0 5.2-8.8 10.2-8.8 10.2S3.2 13.9 3.2 8.7A4.2 4.2 0 0 1 11 6.4l1 1 1-1a4.2 4.2 0 0 1 7.8 2.3Z"/></svg> Wishlist <span id="wishCount">(0)</span></button>
+        <button class="bag-button" onclick="openCart()"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 8h14l1 12H4L5 8Z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/></svg> Bag <span class="bag-count" id="cartCount">0</span></button>
         <span id="headerUser" class="header-user" aria-live="polite" hidden></span>
         <button id="headerLogout" class="header-logout" onclick="signOut().catch(error=>alert(error.message))" hidden>Logout</button>
-        <button class="account-button" onclick="showAuth()" aria-label="Account">♙</button>
+        <button class="account-button" onclick="showAuth()" aria-label="Account"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="3.5"/><path d="M5 20a7 7 0 0 1 14 0"/></svg></button>
       </div>
     </nav>
     <nav class="category-nav page-width" aria-label="Shop by category">
@@ -37,14 +37,14 @@
   <main class="page-width">
     <section class="hero" aria-labelledby="heroTitle">
       <div class="hero-copy">
-        <span class="sale-tag">✧ SPRING SALE · ENDS SUNDAY</span>
+        <span class="sale-tag" id="heroSaleTag">✧ SPRING SALE · ENDS SUNDAY</span>
         <h1 id="heroTitle">Everything you love,<br>delivered <span>fast.</span></h1>
-        <p>Top-rated tech, fashion and home picks with free shipping<br class="desktop-break"> over $75 and easy 30-day returns.</p>
+        <p id="heroDescription">Top-rated tech, fashion and home picks with free shipping over $75 and easy 30-day returns.</p>
         <div class="hero-actions">
-          <button class="shop-sale" onclick="document.getElementById('shop').scrollIntoView({behavior:'smooth'})">Shop the sale <span aria-hidden="true">→</span></button>
-          <span class="promo-pill">Code: <b>SWIFT10</b> · 10% off</span>
+          <button class="shop-sale" id="heroCta" onclick="document.getElementById('shop').scrollIntoView({behavior:'smooth'})">Shop the sale <span aria-hidden="true">→</span></button>
+          <span class="promo-pill">Code: <b>SWIFT10</b> · <span id="heroPromoOffer">10% off</span></span>
         </div>
-        <div class="hero-notes"><span>◷ &nbsp;Featured deal ends soon</span><span>♧ &nbsp;Free shipping over $75</span></div>
+        <div class="hero-notes"><span id="heroNoteOne">◷ &nbsp;Featured deal ends soon</span><span id="heroNoteTwo">♧ &nbsp;Free shipping over $75</span></div>
       </div>
       <div class="featured-deal" id="featuredDeal" aria-live="polite"></div>
     </section>
@@ -70,7 +70,7 @@
   </main>
 
   <footer class="site-footer">
-    <a class="logo footer-logo" href="#"><span class="logo-mark">↯</span>SwiftBuy</a>
+    <a class="logo footer-logo" href="#"><span class="logo-mark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 4h2l2.2 11.2a2 2 0 0 0 2 1.6h8.5a2 2 0 0 0 1.9-1.4L22 8H6"/><circle cx="10" cy="20" r="1"/><circle cx="18" cy="20" r="1"/></svg></span>SwiftBuy</a>
     <p>Fast delivery · Easy returns · Secure checkout</p>
     <button class="footer-account" onclick="showAuth()">Account & sign in</button>
     <p class="footer-copy">© 2026 SwiftBuy. All rights reserved.</p>
