@@ -184,12 +184,25 @@ create table if not exists public.orders (
   discount numeric(10,2) not null default 0,
   shipping numeric(10,2) not null default 0,
   total numeric(10,2) not null default 0,
+  credit_due numeric(10,2) not null default 0,
   stock_reserved boolean not null default false,
   status text default 'pending' check (status in ('pending','confirmed','processing','paid','shipped','delivered','cancelled')),
   created_at timestamptz default now()
 );
 alter table public.orders add column if not exists invoice_number text;
+alter table public.orders add column if not exists credit_due numeric(10,2) not null default 0;
 alter table public.orders add column if not exists stock_reserved boolean not null default false;
+do $$
+begin
+  if not exists (
+    select 1 from pg_constraint
+    where conname = 'orders_credit_due_nonnegative_check'
+      and conrelid = 'public.orders'::regclass
+  ) then
+    alter table public.orders add constraint orders_credit_due_nonnegative_check check (credit_due >= 0);
+  end if;
+end
+$$;
 update public.orders set invoice_number = 'INV-' || order_number where invoice_number is null;
 create unique index if not exists orders_invoice_number_key on public.orders(invoice_number);
 alter table public.orders alter column invoice_number set not null;

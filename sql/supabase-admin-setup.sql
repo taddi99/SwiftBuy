@@ -139,6 +139,32 @@ $$;
 revoke all on function public.admin_mark_payment_paid(bigint) from public;
 grant execute on function public.admin_mark_payment_paid(bigint) to authenticated;
 
+with order_adjustments as materialized (
+  select id, greatest(subtotal - discount, 0) as adjusted_total
+  from public.orders
+  where shipping > 0
+),
+payment_adjustments as (
+  update public.payments p
+  set amount = case when p.status = 'paid' then p.amount else adjustments.adjusted_total end
+  from order_adjustments adjustments
+  where p.order_id = adjustments.id
+  returning p.order_id
+)
+update public.orders o
+set shipping = 0,
+    total = adjustments.adjusted_total,
+    credit_due = greatest(
+      coalesce((
+        select sum(p.amount)
+        from public.payments p
+        where p.order_id = o.id and p.status = 'paid'
+      ), 0) - adjustments.adjusted_total,
+      0
+    )
+from order_adjustments adjustments
+where o.id = adjustments.id;
+
 grant insert, update, delete on public.products to authenticated;
 grant usage, select on sequence public.products_id_seq to authenticated;
 
