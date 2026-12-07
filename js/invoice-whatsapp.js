@@ -3,8 +3,9 @@ window.whatsappPlainText = function(value){
     .replace(/[•·]/g,'-')
     .replace(/[‐‑‒–—―−]/g,'-')
     .replace(/[‘’‚‛]/g,"'")
-    .replace(/[“”„‟]/g,'"')
+    .replace(/[“”„‟]/g,"'")
     .replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\uFE0E\uFE0F\u200D\u20E3\u{E0020}-\u{E007F}]/gu,'')
+    .replace(/-{2,}/g,'-')
     .replace(/[\r\n]+/g,' ')
     .replace(/\s+/g,' ')
     .trim();
