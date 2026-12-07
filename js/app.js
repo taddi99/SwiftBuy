@@ -7,6 +7,15 @@ let accountDisplayName = '';
 let currentInvoice = null;
 let authMode = 'login';
 let storefrontSettings = {...DEFAULT_STOREFRONT_SETTINGS};
+let reviewSummaries = new Map();
+let reviewSummariesReady = true;
+let reviewSummaryFailed = false;
+let productReviewRows = [];
+let productReviewState = 'idle';
+let productReviewError = '';
+let productReviewRating = 0;
+let editingProductReviewId = null;
+let productReviewNotice = '';
 const $ = selector => document.querySelector(selector);
 const money = amount => '$' + Number(amount || 0).toFixed(2);
 const escapeHtml = value => String(value ?? '').replace(/[&<>"']/g, char => ({
@@ -18,6 +27,26 @@ const productDiscountPercent = (price, oldPrice) => Number(oldPrice) > Number(pr
   ? Math.round((Number(oldPrice) - Number(price)) / Number(oldPrice) * 100)
   : 0;
 
+function summarizeProductReviews(rows){
+  const count = rows.length;
+  return {
+    count,
+    average:count ? rows.reduce((sum,review) => sum + Number(review.rating || 0),0) / count : 0
+  };
+}
+
+function productRatingMarkup(productId){
+  if(reviewSummaryFailed) return '<span class="muted">Reviews unavailable</span>';
+  if(!reviewSummariesReady) return '<span class="muted">Loading reviews…</span>';
+  const summary = reviewSummaries.get(String(productId)) || {count:0,average:0};
+  if(!summary.count) return '<span class="muted">No reviews yet</span>';
+  return `<span class="stars">★★★★★</span> (${summary.average.toFixed(1)}) (${summary.count.toLocaleString()} reviews)`;
+}
+
+function setProductReviewSummary(productId, rows){
+  reviewSummaries.set(String(productId),summarizeProductReviews(rows));
+}
+
 function renderFeaturedProduct(){
   const product = products[0];
   if(!product){
@@ -27,9 +56,7 @@ function renderFeaturedProduct(){
     return;
   }
   const discount = productDiscountPercent(product.price, product.old);
-  const ratingText = Number(product.reviews) > 0
-    ? `<span>★</span> ${Number(product.rating || 0).toFixed(1)} · ${Number(product.reviews).toLocaleString()} reviews`
-    : 'No reviews yet';
+  const ratingText = productRatingMarkup(product.id);
   $('#featuredDeal').innerHTML = `
     <div class="deal-top">
       <div><p class="deal-label">FEATURED DEAL</p><h2 class="deal-title">${escapeHtml(product.name)}</h2></div>
@@ -62,14 +89,14 @@ function render(){
   );
   if(sort === 'price-asc') list.sort((a,b) => a.price - b.price);
   if(sort === 'price-desc') list.sort((a,b) => b.price - a.price);
-  if(sort === 'rating') list.sort((a,b) => b.rating - a.rating);
+  if(sort === 'rating') list.sort((a,b) =>
+    (reviewSummaries.get(String(b.id))?.average || 0) - (reviewSummaries.get(String(a.id))?.average || 0)
+  );
 
   $('#countLabel').textContent = `${list.length} products found`;
   $('#grid').innerHTML = list.map(product => {
     const discount = productDiscountPercent(product.price, product.old);
-    const ratingText = Number(product.reviews) > 0
-      ? `<span class="stars">★★★★★</span> ${Number(product.rating || 0).toFixed(1)} (${Number(product.reviews).toLocaleString()})`
-      : '<span class="muted">No reviews yet</span>';
+    const ratingText = productRatingMarkup(product.id);
     return `
       <article class="card" onclick="if(!event.target.closest('button'))openProduct(${Number(product.id)})">
         <div class="card-visual" style="--tone:${escapeHtml(product.tone || '#f4e9de')}">
@@ -201,18 +228,185 @@ function openProduct(id){
   currentProduct = findProduct(id);
   if(!currentProduct) return;
   const product = currentProduct;
-  const ratingText = Number(product.reviews) > 0
-    ? `<span class="stars">★★★★★</span> ${Number(product.rating || 0).toFixed(1)} (${Number(product.reviews).toLocaleString()} reviews)`
-    : '<span class="muted">No reviews yet</span>';
+  productReviewRows = [];
+  productReviewState = 'loading';
+  productReviewError = '';
+  productReviewRating = 0;
+  editingProductReviewId = null;
+  productReviewNotice = '';
   $('#modalTitle').textContent = product.name;
   $('#modalBody').innerHTML = `
     <img class="product-detail-image" src="${escapeHtml(imageUrl(product))}" alt="${escapeHtml(product.name)}">
     <p class="product-detail-description">${escapeHtml(product.desc || '')}</p>
-    <p>${ratingText} · ${escapeHtml(product.cat)}</p>
+    <p>${productRatingMarkup(product.id)} · ${escapeHtml(product.cat)}</p>
     <p><span class="product-detail-price">${money(product.price)}</span> ${product.old ? `<span class="card-old">${money(product.old)}</span>` : ''}</p>
     <label for="modalQty">Quantity</label><input id="modalQty" type="number" value="1" min="1">
-    <button class="checkout-button" style="width:100%" onclick="addToCart(${Number(product.id)},document.getElementById('modalQty').value);closeModal()">Add to bag — ${money(product.price)}</button>`;
+    <button class="checkout-button" style="width:100%" onclick="addToCart(${Number(product.id)},document.getElementById('modalQty').value);closeModal()">Add to bag — ${money(product.price)}</button>
+    <section class="product-reviews" id="productReviewsSection" aria-label="Product reviews"></section>`;
   $('#modal').classList.add('show');
+  renderProductReviews();
+  loadProductReviews(product.id);
+}
+
+function reviewStars(rating){
+  const score = Math.max(0,Math.min(5,Math.round(Number(rating) || 0)));
+  return `<span class="review-stars" aria-label="${score} out of 5 stars">${'★'.repeat(score)}${'☆'.repeat(5-score)}</span>`;
+}
+
+function renderProductReviews(){
+  const section = document.getElementById('productReviewsSection');
+  if(!section || !currentProduct) return;
+  const productId = String(currentProduct.id);
+  const summary = reviewSummaries.get(productId) || summarizeProductReviews([]);
+  const ownReview = supabaseUser && productReviewRows.find(review => review.user_id === supabaseUser.id);
+  let writeArea;
+
+  if(!supabaseUser){
+    writeArea = '<a class="review-login-button" href="login.html">Log in to write a review</a>';
+  }else if(ownReview && editingProductReviewId !== ownReview.id){
+    writeArea = `<p class="review-existing">You already reviewed this product.</p>`;
+  }else{
+    const editingReview = ownReview && editingProductReviewId === ownReview.id ? ownReview : null;
+    writeArea = `<form class="review-form" onsubmit="submitProductReview(event)">
+      <label>Your rating</label>
+      <div class="review-star-picker" role="group" aria-label="Choose a rating">
+        ${[1,2,3,4,5].map(value => `<button type="button" data-review-rating="${value}" aria-label="${value} star${value === 1 ? '' : 's'}" aria-pressed="${productReviewRating === value}" class="${productReviewRating >= value ? 'selected' : ''}" onclick="setProductReviewRating(${value})">★</button>`).join('')}
+      </div>
+      <label for="reviewComment">Your review</label>
+      <textarea id="reviewComment" name="comment" rows="3" maxlength="2000" placeholder="Write your review..." required>${escapeHtml(editingReview?.comment || '')}</textarea>
+      <div class="review-form-actions">
+        <button class="checkout-button" type="submit">${editingReview ? 'Save Review' : 'Submit Review'}</button>
+        ${editingReview ? '<button class="secondary-button" type="button" onclick="cancelProductReviewEdit()">Cancel</button>' : ''}
+      </div>
+    </form>`;
+  }
+
+  const reviewList = productReviewState === 'loading'
+    ? '<p class="muted">Loading reviews…</p>'
+    : productReviewState === 'error'
+    ? `<p class="review-error">${escapeHtml(productReviewError)}</p><button class="secondary-button" type="button" onclick="loadProductReviews(${Number(currentProduct.id)})">Try again</button>`
+    : productReviewRows.length
+    ? `<div class="review-list">${productReviewRows.map(review => {
+      const isOwner = Boolean(supabaseUser && review.user_id === supabaseUser.id);
+      const canDelete = isOwner || isStoreAdmin;
+      return `<article class="review-item">
+        <div class="review-item-heading"><strong>${escapeHtml(review.user_name || 'SwiftBuy customer')}</strong><span>${reviewStars(review.rating)}</span></div>
+        <time datetime="${escapeHtml(review.created_at)}">${escapeHtml(new Date(review.created_at).toLocaleDateString())}</time>
+        ${review.comment ? `<p>${escapeHtml(review.comment)}</p>` : ''}
+        ${isOwner || canDelete ? `<div class="review-item-actions">${isOwner ? `<button class="secondary-button" type="button" onclick="editProductReview('${escapeHtml(review.id)}')">Edit</button>` : ''}${canDelete ? `<button class="danger-button" type="button" onclick="deleteProductReview('${escapeHtml(review.id)}')">Delete</button>` : ''}</div>` : ''}
+      </article>`;
+    }).join('')}</div>`
+    : '<p class="muted">Be the first to review this product</p>';
+
+  section.innerHTML = `<div class="reviews-heading">
+      <div><h3>Reviews</h3><span>${summary.count.toLocaleString()} ${summary.count === 1 ? 'review' : 'reviews'}</span></div>
+      <div class="reviews-average"><strong>${summary.count ? summary.average.toFixed(1) : '—'}</strong><span class="stars">★★★★★</span></div>
+    </div>
+    ${productReviewNotice ? `<p class="review-feedback" role="status">${escapeHtml(productReviewNotice)}</p>` : ''}
+    ${writeArea}
+    ${reviewList}`;
+}
+
+async function loadProductReviews(productId){
+  productReviewState = 'loading';
+  productReviewError = '';
+  renderProductReviews();
+  try{
+    productReviewRows = useSupabase ? await dbGetProductReviews(productId) : [];
+    setProductReviewSummary(productId,productReviewRows);
+    productReviewState = 'ready';
+  }catch(error){
+    console.error('Could not load product reviews:',error);
+    productReviewRows = [];
+    productReviewError = 'Could not load reviews. Please try again.';
+    productReviewState = 'error';
+  }
+  if(!currentProduct || String(currentProduct.id) !== String(productId)) return;
+  render();
+  renderProductReviews();
+}
+
+function setProductReviewRating(rating){
+  productReviewRating = Math.max(1,Math.min(5,Number(rating) || 0));
+  document.querySelectorAll('#productReviewsSection [data-review-rating]').forEach(button => {
+    const selected = Number(button.dataset.reviewRating) <= productReviewRating;
+    button.classList.toggle('selected',selected);
+    button.setAttribute('aria-pressed',String(Number(button.dataset.reviewRating) === productReviewRating));
+  });
+}
+
+function editProductReview(reviewId){
+  const review = productReviewRows.find(item => item.id === reviewId);
+  if(!review || !supabaseUser || review.user_id !== supabaseUser.id) return;
+  editingProductReviewId = review.id;
+  productReviewRating = Number(review.rating);
+  productReviewNotice = '';
+  renderProductReviews();
+}
+
+function cancelProductReviewEdit(){
+  editingProductReviewId = null;
+  productReviewRating = 0;
+  renderProductReviews();
+}
+
+async function submitProductReview(event){
+  event.preventDefault();
+  if(!currentProduct || !supabaseUser) return;
+  const form = event.currentTarget;
+  const comment = form.elements.comment.value.trim();
+  if(productReviewRating < 1 || productReviewRating > 5){
+    productReviewNotice = 'Choose a star rating before submitting.';
+    renderProductReviews();
+    return;
+  }
+  if(!comment){
+    productReviewNotice = 'Write a comment before submitting.';
+    renderProductReviews();
+    return;
+  }
+  const button = form.querySelector('button[type="submit"]');
+  button.disabled = true;
+  productReviewNotice = 'Submitting review…';
+  renderProductReviews();
+  try{
+    const productId = currentProduct.id;
+    if(editingProductReviewId){
+      await dbUpdateReview(editingProductReviewId,{rating:productReviewRating,comment});
+      productReviewNotice = 'Review updated.';
+      editingProductReviewId = null;
+    }else{
+      const profile = await dbGetProfile();
+      const userName = profile?.full_name?.trim() || supabaseUser.user_metadata?.full_name?.trim() || supabaseUser.email;
+      await dbCreateReview({productId,userName,rating:productReviewRating,comment});
+      productReviewNotice = 'Thank you! Your review was posted.';
+    }
+    productReviewRating = 0;
+    await loadProductReviews(productId);
+  }catch(error){
+    console.error('Could not submit product review:',error);
+    productReviewNotice = error.code === '23505'
+      ? 'You already reviewed this product.'
+      : 'Could not save your review: ' + error.message;
+    renderProductReviews();
+  }finally{
+    if(button.isConnected) button.disabled = false;
+  }
+}
+
+async function deleteProductReview(reviewId){
+  const review = productReviewRows.find(item => item.id === reviewId);
+  if(!review || !(supabaseUser && (review.user_id === supabaseUser.id || isStoreAdmin))) return;
+  if(!confirm('Delete this review?')) return;
+  try{
+    await dbDeleteReview(reviewId);
+    productReviewNotice = 'Review deleted.';
+    await loadProductReviews(currentProduct.id);
+  }catch(error){
+    console.error('Could not delete product review:',error);
+    productReviewNotice = 'Could not delete the review: ' + error.message;
+    renderProductReviews();
+  }
 }
 
 function closeModal(){
@@ -542,6 +736,24 @@ async function reloadShopData(){
     products = [];
     render();
     return;
+  }
+  reviewSummariesReady = false;
+  reviewSummaryFailed = false;
+  try{
+    const rows = await dbGetReviewSummaries(products.map(product => product.id));
+    const grouped = new Map();
+    rows.forEach(review => {
+      const key = String(review.product_id);
+      if(!grouped.has(key)) grouped.set(key,[]);
+      grouped.get(key).push(review);
+    });
+    reviewSummaries = new Map([...grouped].map(([productId,reviews]) => [productId,summarizeProductReviews(reviews)]));
+  }catch(error){
+    console.error('Could not load product review summaries:',error);
+    reviewSummaries = new Map();
+    reviewSummaryFailed = true;
+  }finally{
+    reviewSummariesReady = true;
   }
   try{
     storefrontSettings = {...DEFAULT_STOREFRONT_SETTINGS,...await dbGetStorefrontSettings()};

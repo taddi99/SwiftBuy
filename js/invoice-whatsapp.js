@@ -22,7 +22,7 @@ ${itemLines || 'No items listed'}
 
 *Subtotal:* ${money(order.subtotal)}
 *Delivery:* ${money(order.shipping)}
-*Total:* *${money(order.total)}*
+💰 *Total:* *${money(order.total)}*
 
 *Payment:* ${order.payment_method || '—'}
 *Status:* ${status}
@@ -30,7 +30,6 @@ ${itemLines || 'No items listed'}
 📄 View / Download Invoice:
 ${invoiceUrl}
 
-Questions? Reply here on WhatsApp, we're happy to help!
 - SwiftBuy Team, Harare`;
 };
 
