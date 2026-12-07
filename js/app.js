@@ -261,12 +261,12 @@ function renderProductReviews(){
   const ownReview = supabaseUser && productReviewRows.find(review => review.user_id === supabaseUser.id);
   let writeArea;
 
-  if(productReviewState === 'loading'){
+  if(!supabaseUser){
+    writeArea = '<a class="review-login-button" href="login.html">Log in to write a review</a>';
+  }else if(productReviewState === 'loading'){
     writeArea = '<p class="muted">Checking your review status…</p>';
   }else if(productReviewState === 'error'){
     writeArea = '';
-  }else if(!supabaseUser){
-    writeArea = '<a class="review-login-button" href="login.html">Log in to write a review</a>';
   }else if(ownReview && editingProductReviewId !== ownReview.id){
     writeArea = `<p class="review-existing">You already reviewed this product.</p>`;
   }else{
