@@ -5,6 +5,11 @@ let adminProducts = [];
 let adminPayments = [];
 let adminReviews = [];
 let adminReviewsError = null;
+let orderStatusFilter = 'all';
+let paymentStatusFilter = 'all';
+let productCategoryFilter = 'all';
+let selectedOrderIds = new Set();
+let adminToastTimer = null;
 
 const adminStatus = document.getElementById('adminStatus');
 const productForm = document.getElementById('productForm');
@@ -13,7 +18,7 @@ const adminMoney = amount => '$' + Number(amount || 0).toFixed(2);
 const adminHtml = value => String(value ?? '').replace(/[&<>"']/g, char => ({
   '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;'
 }[char]));
-const orderStatuses = ['pending','processing','shipped','delivered','cancelled'];
+const orderStatuses = ['pending','confirmed','shipped','delivered','cancelled'];
 const paymentStatuses = ['pending','paid','failed'];
 
 async function initializeAdminPage(){
@@ -89,6 +94,44 @@ function renderAdminDashboard(){
   renderRecords();
 }
 
+function showAdminToast(message, type='success'){
+  const toast = document.getElementById('adminToast');
+  if(!toast) return;
+  toast.textContent = message;
+  toast.classList.toggle('error',type === 'error');
+  toast.classList.add('show');
+  clearTimeout(adminToastTimer);
+  adminToastTimer = setTimeout(() => toast.classList.remove('show'),3200);
+}
+
+function normalizedOrderStatus(status){
+  return status === 'processing' ? 'confirmed' : status;
+}
+
+function orderStatusLabel(status){
+  const normalized = normalizedOrderStatus(status);
+  return normalized.charAt(0).toUpperCase() + normalized.slice(1);
+}
+
+function selectOrdersByStatus(status){
+  orderStatusFilter = status;
+  selectedOrderIds.clear();
+  document.querySelectorAll('[data-order-filter]').forEach(button =>
+    button.classList.toggle('active',button.dataset.orderFilter === status)
+  );
+  renderOrders();
+}
+
+function openPayments(){
+  paymentStatusFilter = 'all';
+  document.querySelectorAll('[data-payment-filter]').forEach(button =>
+    button.classList.toggle('active',button.dataset.paymentFilter === 'all')
+  );
+  selectAdminTab('records');
+  renderRecords();
+  document.getElementById('paymentsSection').scrollIntoView({behavior:'smooth',block:'start'});
+}
+
 function customerOrderTotals(userId){
   const orders = adminOrders.filter(order => order.user_id === userId);
   return {
@@ -106,8 +149,8 @@ function renderCustomers(){
   );
   document.getElementById('customerRows').innerHTML = customers.map(customer => {
     const totals = customerOrderTotals(customer.id);
-    return `<tr class="customer-row" data-customer="${adminHtml(customer.id)}" tabindex="0">
-      <td><button class="table-link">${adminHtml(customer.full_name || 'Customer')}</button></td>
+    return `<tr class="customer-row">
+      <td><button class="table-link" data-open-customer="${adminHtml(customer.id)}">${adminHtml(customer.full_name || 'Customer')}</button></td>
       <td>${adminHtml(customer.email)}</td><td>${adminHtml(customer.phone || '—')}</td>
       <td>${totals.count}</td><td>${adminMoney(totals.spent)}</td>
       <td>${new Date(customer.created_at).toLocaleDateString()}</td>
@@ -119,10 +162,10 @@ function renderCustomerDetail(userId){
   const customer = adminCustomers.find(row => row.id === userId);
   if(!customer) return;
   const orders = adminOrders.filter(order => order.user_id === userId);
-  const detail = document.getElementById('customerDetail');
-  detail.hidden = false;
-  detail.innerHTML = `<div class="admin-panel-heading"><h3>${adminHtml(customer.full_name || 'Customer')} — Customer profile</h3><button class="secondary-button" onclick="document.getElementById('customerDetail').hidden=true">Close</button></div>
-    <p>Email: ${adminHtml(customer.email)}</p>
+  const totals = customerOrderTotals(userId);
+  const whatsappUrl = window.buildWhatsAppUrl(customer.phone,`Hello ${customer.full_name || 'there'}, thanks for shopping with SwiftBuy. How can we help?`);
+  document.getElementById('adminModalTitle').textContent = `${customer.full_name || 'Customer'} — Customer profile`;
+  document.getElementById('adminModalBody').innerHTML = `<div class="customer-detail-summary"><p><b>Phone:</b> ${adminHtml(customer.phone || '—')}</p><p><b>Email:</b> ${adminHtml(customer.email || '—')}</p><p><b>Total spent:</b> ${adminMoney(totals.spent)}</p><p><b>Orders:</b> ${totals.count}</p>${whatsappUrl ? `<a class="checkout-button admin-modal-action" data-customer-whatsapp href="${whatsappUrl}" target="_blank" rel="noopener noreferrer">Message on WhatsApp</a>` : '<span class="muted">No customer phone is available for WhatsApp.</span>'}</div>
     <form class="customer-edit-form" id="customerEditForm" data-customer-id="${adminHtml(customer.id)}">
       <label>Full name<input name="full_name" value="${adminHtml(customer.full_name)}" maxlength="120" required></label>
       <label>Phone<input name="phone" type="tel" value="${adminHtml(customer.phone)}" pattern="\\+[1-9][0-9]{7,14}" required></label>
@@ -130,7 +173,9 @@ function renderCustomerDetail(userId){
       <label>City<input name="city" value="${adminHtml(customer.city)}" maxlength="100"></label>
       <button class="checkout-button" type="submit">Save customer</button><span class="form-message" id="customerEditMessage" role="status"></span>
     </form>
-    ${orders.length ? `<div class="table-scroll"><table><thead><tr><th>Order</th><th>Total</th><th>Status</th><th>Date</th><th></th></tr></thead><tbody>${orders.map(order => `<tr><td>${adminHtml(order.order_number)}</td><td>${adminMoney(order.total)}</td><td>${adminHtml(order.status)}</td><td>${new Date(order.created_at).toLocaleDateString()}</td><td><button class="secondary-button" data-open-order="${Number(order.id)}">View invoice</button></td></tr>`).join('')}</tbody></table></div>` : '<p class="muted">No orders yet.</p>'}`;
+    <h3>Order history</h3>
+    ${orders.length ? `<div class="table-scroll"><table><thead><tr><th>Order</th><th>Total</th><th>Status</th><th>Date</th></tr></thead><tbody>${orders.map(order => `<tr><td><button class="table-link" data-order-detail="${Number(order.id)}">${adminHtml(order.order_number)}</button></td><td>${adminMoney(order.total)}</td><td>${adminHtml(orderStatusLabel(order.status))}</td><td>${new Date(order.created_at).toLocaleDateString()}</td></tr>`).join('')}</tbody></table></div>` : '<p class="muted">No orders yet.</p>'}`;
+  document.getElementById('adminModal').classList.add('show');
 }
 
 function itemsForOrder(orderId){
@@ -147,42 +192,58 @@ function renderOrders(){
   const to = document.getElementById('orderTo').value;
   const orders = adminOrders.filter(order => {
     const customer = orderCustomer(order);
-    const haystack = [order.order_number,order.customer_name,order.phone,customer?.email]
+    const items = itemsForOrder(order.id);
+    const haystack = [order.order_number,order.customer_name,order.phone,customer?.email,...items.map(item => item.product_name)]
       .join(' ').toLowerCase();
     const date = String(order.created_at || '').slice(0,10);
-    return (!query || haystack.includes(query)) && (!from || date >= from) && (!to || date <= to);
+    const status = normalizedOrderStatus(order.status);
+    const statusMatches = orderStatusFilter === 'all' || status === orderStatusFilter;
+    return statusMatches && (!query || haystack.includes(query)) && (!from || date >= from) && (!to || date <= to);
   });
   document.getElementById('orderRows').innerHTML = orders.map(order => {
     const items = itemsForOrder(order.id);
-    const statusChoices = [...new Set([order.status,...orderStatuses])];
+    const selectedStatus = normalizedOrderStatus(order.status);
+    const statusChoices = [...new Set([...orderStatuses, ...(orderStatuses.includes(selectedStatus) ? [] : [selectedStatus])])];
+    const nextStatus = selectedStatus === 'pending' ? 'confirmed' : selectedStatus === 'confirmed' ? 'shipped' : selectedStatus === 'shipped' ? 'delivered' : '';
+    const nextLabel = nextStatus === 'confirmed' ? 'Confirm' : nextStatus === 'shipped' ? 'Mark Shipped' : nextStatus === 'delivered' ? 'Mark Delivered' : '';
     const invoiceUrl = `${window.location.origin}/invoice?order_id=${Number(order.id)}`;
     const whatsappMessage = window.buildInvoiceWhatsAppMessage(order,items,invoiceUrl,adminMoney);
     const whatsappUrl = window.buildWhatsAppUrl(order.phone,whatsappMessage);
-    return `<tr><td>${adminHtml(order.order_number)}</td><td>${adminHtml(order.customer_name)}</td><td>${adminHtml(order.phone)}</td>
+    return `<tr><td><input type="checkbox" data-order-select="${Number(order.id)}" aria-label="Select order ${adminHtml(order.order_number)}" ${selectedOrderIds.has(String(order.id)) ? 'checked' : ''}></td>
+      <td><button class="table-link" data-order-detail="${Number(order.id)}">${adminHtml(order.order_number)}</button></td><td>${adminHtml(order.customer_name)}</td><td>${adminHtml(order.phone)}</td>
       <td>${items.map(item => `${adminHtml(item.product_name)} × ${Number(item.qty)}`).join(', ')}</td><td>${adminMoney(order.total)}</td>
-      <td><select class="status-select" data-order-status="${Number(order.id)}" aria-label="Order status">${statusChoices.map(status => `<option value="${adminHtml(status)}" ${status === order.status ? 'selected' : ''}>${adminHtml(status[0].toUpperCase()+status.slice(1))}</option>`).join('')}</select></td>
-      <td>${new Date(order.created_at).toLocaleDateString()}</td><td class="table-actions"><button class="secondary-button" data-open-order="${Number(order.id)}">Invoice</button>${whatsappUrl ? `<a class="secondary-button" href="${whatsappUrl}" target="_blank" rel="noopener noreferrer">Send Invoice via WhatsApp</a>` : '<span class="muted">No customer phone</span>'}<button class="danger-button" data-delete-order="${Number(order.id)}">Delete</button></td></tr>`;
-  }).join('') || '<tr><td colspan="8" class="table-empty">No orders found.</td></tr>';
+      <td><select class="status-select" data-order-status="${Number(order.id)}" aria-label="Order status">${statusChoices.map(status => `<option value="${adminHtml(status)}" ${status === selectedStatus ? 'selected' : ''}>${adminHtml(orderStatusLabel(status))}</option>`).join('')}</select></td>
+      <td>${new Date(order.created_at).toLocaleDateString()}</td><td class="table-actions">${nextStatus ? `<button class="secondary-button" data-transition-order="${Number(order.id)}" data-transition-status="${nextStatus}">${nextLabel}</button>` : ''}<button class="secondary-button" data-order-detail="${Number(order.id)}">Details</button>${whatsappUrl ? `<a class="secondary-button" data-order-whatsapp href="${whatsappUrl}" target="_blank" rel="noopener noreferrer">Send Invoice via WhatsApp</a>` : '<span class="muted">No customer phone</span>'}<button class="danger-button" data-delete-order="${Number(order.id)}">Delete</button></td></tr>`;
+  }).join('') || '<tr><td colspan="9" class="table-empty">No orders found.</td></tr>';
+  renderOrderSelection();
+}
+
+function renderOrderSelection(){
+  const checkboxes = [...document.querySelectorAll('#orderRows [data-order-select]')];
+  const selectedVisible = checkboxes.filter(input => selectedOrderIds.has(input.dataset.orderSelect));
+  const selectAll = document.getElementById('orderSelectAll');
+  selectAll.checked = checkboxes.length > 0 && selectedVisible.length === checkboxes.length;
+  selectAll.indeterminate = selectedVisible.length > 0 && selectedVisible.length < checkboxes.length;
+  document.getElementById('orderBulkBar').hidden = selectedOrderIds.size === 0;
+  document.getElementById('selectedOrderCount').textContent = `${selectedOrderIds.size} selected`;
 }
 
 function renderProducts(){
-  const filter = document.getElementById('productCategoryFilter');
-  const selectedCategory = filter.value;
   const categories = [...new Set(adminProducts.map(product => product.category).filter(Boolean))]
     .sort((a,b) => a.localeCompare(b));
-  filter.innerHTML = `<option value="">All categories (${adminProducts.length})</option>${categories.map(category => {
+  if(productCategoryFilter !== 'all' && !categories.includes(productCategoryFilter)) productCategoryFilter = 'all';
+  document.getElementById('productCategoryFilter').innerHTML = `<button type="button" class="admin-filter-button ${productCategoryFilter === 'all' ? 'active' : ''}" data-product-category="all">All (${adminProducts.length})</button>${categories.map(category => {
     const count = adminProducts.filter(product => product.category === category).length;
-    return `<option value="${adminHtml(category)}">${adminHtml(category)} (${count})</option>`;
+    return `<button type="button" class="admin-filter-button ${productCategoryFilter === category ? 'active' : ''}" data-product-category="${adminHtml(category)}">${adminHtml(category)} (${count})</button>`;
   }).join('')}`;
-  filter.value = categories.includes(selectedCategory) ? selectedCategory : '';
-  const visibleProducts = adminProducts.filter(product => !filter.value || product.category === filter.value);
+  const visibleProducts = adminProducts.filter(product => productCategoryFilter === 'all' || product.category === productCategoryFilter);
   document.getElementById('productRows').innerHTML = visibleProducts.map(product => `<tr>
     <td><img class="admin-product-image" src="${adminHtml(product.image_url || '')}" alt="" loading="lazy"></td>
     <td>${adminHtml(product.name)}<small>${adminHtml((product.colors||[]).join(', '))}${product.sizes?.length ? ' · '+adminHtml(product.sizes.join(', ')) : ''}</small></td>
     <td>${adminHtml(product.category)}</td><td>${adminMoney(product.price)}</td><td>${Number(product.stock)}</td>
     <td>${product.is_active ? 'Published' : 'Draft'}</td>
     <td class="table-actions"><button class="secondary-button" data-edit-product="${Number(product.id)}">Edit</button><button class="danger-button" data-delete-product="${Number(product.id)}">Delete</button></td>
-  </tr>`).join('') || `<tr><td colspan="7" class="table-empty">${filter.value ? 'No products in this category.' : 'No products available.'}</td></tr>`;
+  </tr>`).join('') || `<tr><td colspan="7" class="table-empty">${productCategoryFilter !== 'all' ? 'No products in this category.' : 'No products available.'}</td></tr>`;
 }
 
 function renderReviews(){
@@ -223,17 +284,20 @@ function renderRecords(){
   ).join('') || '<tr><td colspan="6" class="table-empty">No invoices found.</td></tr>';
   const payments = adminPayments.filter(payment => {
     const order = adminOrders.find(row => Number(row.id) === Number(payment.order_id));
-    return (!query || [order?.order_number,order?.customer_name,payment.payment_method,payment.status].join(' ').toLowerCase().includes(query)) &&
+    return (paymentStatusFilter === 'all' || payment.status === paymentStatusFilter) &&
+      (!query || [order?.order_number,order?.customer_name,payment.payment_method,payment.status,payment.reference].join(' ').toLowerCase().includes(query)) &&
       recordDateMatches(payment.created_at,from,to);
   });
   document.getElementById('paymentRows').innerHTML = payments.map(payment => {
     const order = adminOrders.find(row => Number(row.id) === Number(payment.order_id));
+    const statusControl = payment.status === 'paid'
+      ? '<span class="payment-status-badge payment-status-paid">Paid</span>'
+      : `<select class="status-select" data-payment-status="${Number(payment.id)}" aria-label="Payment status">${['pending','failed'].map(status => `<option value="${status}" ${status===payment.status?'selected':''}>${status[0].toUpperCase()+status.slice(1)}</option>`).join('')}</select>`;
     return `<tr><td>${adminHtml(order?.order_number)}</td><td>${adminHtml(order?.customer_name)}</td>
-      <td>${adminHtml(payment.payment_method)}</td><td>${adminMoney(payment.amount)}</td>
-      <td><select class="status-select" data-payment-status="${Number(payment.id)}">${paymentStatuses.map(status => `<option value="${status}" ${status===payment.status?'selected':''}>${status[0].toUpperCase()+status.slice(1)}</option>`).join('')}</select></td>
-      <td>${new Date(payment.created_at).toLocaleDateString()}</td>
-      <td><button class="danger-button" data-delete-payment="${Number(payment.id)}">Delete</button></td></tr>`;
-  }).join('') || '<tr><td colspan="7" class="table-empty">No payments found.</td></tr>';
+      <td>${adminHtml(payment.payment_method)}</td><td>${payment.payment_method === 'Ecocash' ? adminHtml(payment.reference || '—') : '—'}</td><td>${adminMoney(payment.amount)}</td>
+      <td>${statusControl}</td><td>${new Date(payment.created_at).toLocaleDateString()}</td>
+      <td class="table-actions">${payment.status === 'pending' ? `<button class="secondary-button" data-mark-payment-paid="${Number(payment.id)}">Mark as Paid</button>` : ''}<button class="danger-button" data-delete-payment="${Number(payment.id)}">Delete</button></td></tr>`;
+  }).join('') || '<tr><td colspan="8" class="table-empty">No payments found.</td></tr>';
   const customers = adminCustomers.filter(customer =>
     (!query || [customer.full_name,customer.email,customer.phone].join(' ').toLowerCase().includes(query)) &&
     recordDateMatches(customer.created_at,from,to)
@@ -264,9 +328,36 @@ function renderOrderInvoice(order){
   </div>`;
 }
 
+function renderOrderDetail(orderId){
+  const order = adminOrders.find(row => Number(row.id) === Number(orderId));
+  if(!order) return;
+  const items = itemsForOrder(order.id);
+  const payments = adminPayments.filter(payment => Number(payment.order_id) === Number(order.id));
+  const ecocashReference = payments.find(payment => payment.payment_method === 'Ecocash')?.reference || '—';
+  const invoiceUrl = `${window.location.origin}/invoice?order_id=${Number(order.id)}`;
+  const whatsappUrl = window.buildWhatsAppUrl(order.phone,window.buildInvoiceWhatsAppMessage(order,items,invoiceUrl,adminMoney));
+  document.getElementById('adminModalTitle').textContent = `Order ${order.order_number}`;
+  document.getElementById('adminModalBody').innerHTML = `<div class="order-detail-grid">
+      <p><b>Customer</b><span>${adminHtml(order.customer_name)}</span></p>
+      <p><b>Phone</b><span>${adminHtml(order.phone || '—')}</span></p>
+      <p><b>Address</b><span>${adminHtml(order.address || '—')}${order.city ? `, ${adminHtml(order.city)}` : ''}</span></p>
+      <p><b>Payment method</b><span>${adminHtml(order.payment_method || '—')}</span></p>
+      <p><b>Ecocash reference</b><span>${adminHtml(ecocashReference)}</span></p>
+      <p><b>Order status</b><span>${adminHtml(orderStatusLabel(order.status))}</span></p>
+    </div>
+    <div class="table-scroll"><table><thead><tr><th>Item</th><th>Quantity</th><th>Price</th><th>Total</th></tr></thead><tbody>${items.map(item => `<tr><td>${adminHtml(item.product_name)}</td><td>${Number(item.qty)}</td><td>${adminMoney(item.unit_price)}</td><td>${adminMoney(Number(item.unit_price)*Number(item.qty))}</td></tr>`).join('') || '<tr><td colspan="4" class="table-empty">No items found.</td></tr>'}</tbody></table></div>
+    <p class="order-detail-total"><b>Total</b><strong>${adminMoney(order.total)}</strong></p>
+    <div class="admin-modal-actions"><button class="secondary-button" data-view-order-invoice="${Number(order.id)}">View Invoice</button>${whatsappUrl ? `<a class="checkout-button" data-order-whatsapp href="${whatsappUrl}" target="_blank" rel="noopener noreferrer">Send WhatsApp Invoice</a>` : '<button class="secondary-button" type="button" disabled>No customer phone</button>'}<button class="secondary-button" data-print-order-invoice="${Number(order.id)}">Print Invoice</button></div>`;
+  document.getElementById('adminModal').classList.add('show');
+}
+
 function openOrderInvoice(orderId){
   if(!Number.isSafeInteger(Number(orderId)) || Number(orderId) < 1) return;
   window.open(`invoice.html?order_id=${Number(orderId)}`, '_blank', 'noopener,noreferrer');
+}
+function openOrderPrint(orderId){
+  if(!Number.isSafeInteger(Number(orderId)) || Number(orderId) < 1) return;
+  window.open(`invoice.html?order_id=${Number(orderId)}&print=1`, '_blank', 'noopener,noreferrer');
 }
 function closeAdminModal(){ document.getElementById('adminModal').classList.remove('show'); }
 
@@ -317,24 +408,23 @@ function updateProductDiscountPreview(){
 function attachAdminHandlers(){
   document.querySelectorAll('.admin-tab').forEach(button => button.addEventListener('click',() => selectAdminTab(button.dataset.tab)));
   document.getElementById('customerSearch').addEventListener('input',renderCustomers);
-  document.getElementById('productCategoryFilter').addEventListener('change',renderProducts);
-  ['orderSearch','orderFrom','orderTo'].forEach(id => document.getElementById(id).addEventListener('input',renderOrders));
+  ['orderSearch','orderFrom','orderTo'].forEach(id => document.getElementById(id).addEventListener('input',() => {
+    selectedOrderIds.clear();
+    renderOrders();
+  }));
   ['recordSearch','recordFrom','recordTo'].forEach(id => document.getElementById(id).addEventListener('input',renderRecords));
 
   document.getElementById('customerRows').addEventListener('click',event => {
     const remove = event.target.closest('[data-delete-customer]');
-    const row = event.target.closest('[data-customer]');
+    const open = event.target.closest('[data-open-customer]');
     if(remove){
       event.stopPropagation();
       deleteAdminCustomer(remove.dataset.deleteCustomer);
       return;
     }
-    if(row) renderCustomerDetail(row.dataset.customer);
+    if(open) renderCustomerDetail(open.dataset.openCustomer);
   });
-  document.getElementById('customerRows').addEventListener('keydown',event => {
-    if(event.key === 'Enter' && event.target.matches('[data-customer]')) renderCustomerDetail(event.target.dataset.customer);
-  });
-  document.getElementById('customerDetail').addEventListener('submit',event => {
+  document.getElementById('adminModalBody').addEventListener('submit',event => {
     if(event.target.id === 'customerEditForm') saveAdminCustomer(event);
   });
   document.getElementById('productRows').addEventListener('click',event => {
@@ -344,20 +434,74 @@ function attachAdminHandlers(){
     if(remove) deleteAdminProduct(Number(remove.dataset.deleteProduct));
   });
   document.addEventListener('click',event => {
-    const invoice = event.target.closest('[data-open-order]');
+    const orderDetail = event.target.closest('[data-order-detail]');
+    const invoice = event.target.closest('[data-open-order],[data-view-order-invoice]');
+    const printInvoice = event.target.closest('[data-print-order-invoice]');
     const remove = event.target.closest('[data-delete-order]');
     const removePayment = event.target.closest('[data-delete-payment]');
+    const markPaid = event.target.closest('[data-mark-payment-paid]');
+    const transition = event.target.closest('[data-transition-order]');
     const removeReview = event.target.closest('[data-delete-review]');
+    const orderFilter = event.target.closest('[data-order-filter]');
+    const paymentFilter = event.target.closest('[data-payment-filter]');
+    const categoryFilter = event.target.closest('[data-product-category]');
+    const statAction = event.target.closest('[data-stat-action]');
+    const customerWhatsApp = event.target.closest('[data-customer-whatsapp]');
+    const invoiceWhatsApp = event.target.closest('[data-order-whatsapp]');
+    const bulkStatus = event.target.closest('[data-bulk-order-status]');
+    const bulkWhatsApp = event.target.closest('[data-bulk-whatsapp]');
+    const clearSelection = event.target.closest('[data-clear-order-selection]');
+    if(orderDetail) renderOrderDetail(Number(orderDetail.dataset.orderDetail));
     if(invoice) openOrderInvoice(Number(invoice.dataset.openOrder));
+    if(printInvoice) openOrderPrint(Number(printInvoice.dataset.printOrderInvoice));
     if(remove) deleteAdminOrder(Number(remove.dataset.deleteOrder));
     if(removePayment) deleteAdminPayment(Number(removePayment.dataset.deletePayment));
+    if(markPaid) markPaymentAsPaid(Number(markPaid.dataset.markPaymentPaid));
+    if(transition) transitionOrder(Number(transition.dataset.transitionOrder),transition.dataset.transitionStatus,true);
     if(removeReview) deleteAdminReview(removeReview.dataset.deleteReview);
+    if(orderFilter) selectOrdersByStatus(orderFilter.dataset.orderFilter);
+    if(paymentFilter){
+      paymentStatusFilter = paymentFilter.dataset.paymentFilter;
+      document.querySelectorAll('[data-payment-filter]').forEach(button =>
+        button.classList.toggle('active',button === paymentFilter)
+      );
+      renderRecords();
+    }
+    if(categoryFilter){
+      productCategoryFilter = categoryFilter.dataset.productCategory;
+      renderProducts();
+    }
+    if(statAction){
+      if(statAction.dataset.statAction === 'orders') { selectOrdersByStatus('all'); selectAdminTab('orders'); }
+      if(statAction.dataset.statAction === 'pending') { selectOrdersByStatus('pending'); selectAdminTab('orders'); }
+      if(statAction.dataset.statAction === 'revenue') openPayments();
+    }
+    if(customerWhatsApp) showAdminToast('WhatsApp message ready');
+    if(invoiceWhatsApp) showAdminToast('Invoice WhatsApp message ready');
+    if(bulkStatus) updateSelectedOrderStatuses(bulkStatus.dataset.bulkOrderStatus);
+    if(bulkWhatsApp) sendSelectedInvoices();
+    if(clearSelection){ selectedOrderIds.clear(); renderOrders(); }
   });
   document.addEventListener('change',event => {
     const orderStatus = event.target.closest('[data-order-status]');
     const paymentStatus = event.target.closest('[data-payment-status]');
+    const orderSelection = event.target.closest('[data-order-select]');
+    const selectAll = event.target.closest('#orderSelectAll');
     if(orderStatus) updateOrderStatus(orderStatus);
     if(paymentStatus) updatePaymentStatus(paymentStatus);
+    if(orderSelection){
+      if(orderSelection.checked) selectedOrderIds.add(orderSelection.dataset.orderSelect);
+      else selectedOrderIds.delete(orderSelection.dataset.orderSelect);
+      renderOrderSelection();
+    }
+    if(selectAll){
+      document.querySelectorAll('#orderRows [data-order-select]').forEach(input => {
+        input.checked = selectAll.checked;
+        if(selectAll.checked) selectedOrderIds.add(input.dataset.orderSelect);
+        else selectedOrderIds.delete(input.dataset.orderSelect);
+      });
+      renderOrderSelection();
+    }
   });
   productForm.addEventListener('submit',saveAdminProduct);
   productForm.elements.price.addEventListener('input',updateProductDiscountPreview);
@@ -383,19 +527,131 @@ async function saveStorefrontSettings(event){
 }
 
 async function updateOrderStatus(select){
-  const oldStatus = adminOrders.find(order => Number(order.id) === Number(select.dataset.orderStatus))?.status;
+  const order = adminOrders.find(item => Number(item.id) === Number(select.dataset.orderStatus));
+  const oldStatus = order?.status;
   select.disabled = true;
   try{
     await dbAdminSetOrderStatus(Number(select.dataset.orderStatus),select.value);
-    const order = adminOrders.find(row => Number(row.id) === Number(select.dataset.orderStatus));
     if(order) order.status = select.value;
+    if(order && select.value === 'delivered' && order.payment_method === 'Pay on Delivery'){
+      adminPayments.filter(payment => Number(payment.order_id) === Number(order.id) && payment.payment_method === 'Pay on Delivery' && payment.status === 'pending')
+        .forEach(payment => { payment.status = 'paid'; });
+    }
     renderAdminDashboard();
+    showAdminToast(`Order marked as ${orderStatusLabel(select.value)}`);
   }catch(error){
     console.error('Could not update order status:',error);
     select.value = oldStatus;
     if(adminStatus) adminStatus.textContent = 'Could not update order status: ' + error.message;
+    showAdminToast('Could not update order: ' + error.message,'error');
   }finally{ select.disabled = false; }
 }
+
+function orderStatusMessage(order,status){
+  if(status === 'confirmed'){
+    return `Hello ${order.customer_name || 'Customer'}, your SwiftBuy order ${order.order_number} is confirmed! Total: ${adminMoney(order.total)}. We will update you when it ships.`;
+  }
+  if(status === 'shipped') return `Hello ${order.customer_name || 'Customer'}, your SwiftBuy order ${order.order_number} is on its way! 🚚`;
+  return '';
+}
+
+function orderStatusWhatsAppUrl(order,status){
+  const message = orderStatusMessage(order,status);
+  return message ? window.buildWhatsAppUrl(order.phone,message) : '';
+}
+
+async function transitionOrder(orderId,status,sendWhatsApp=false){
+  const order = adminOrders.find(item => Number(item.id) === Number(orderId));
+  if(!order) return;
+  const currentStatus = normalizedOrderStatus(order.status);
+  const allowed = status === 'confirmed' ? currentStatus === 'pending'
+    : status === 'shipped' ? currentStatus === 'confirmed'
+    : status === 'delivered' ? currentStatus === 'shipped'
+    : false;
+  if(!allowed){
+    showAdminToast(`Order must be ${status === 'confirmed' ? 'Pending' : status === 'shipped' ? 'Confirmed' : 'Shipped'} first.`,'error');
+    return;
+  }
+  const whatsappUrl = sendWhatsApp ? orderStatusWhatsAppUrl(order,status) : '';
+  const whatsappWindow = whatsappUrl ? window.open('about:blank','_blank') : null;
+  try{
+    await dbAdminSetOrderStatus(Number(order.id),status);
+    order.status = status;
+    if(status === 'delivered' && order.payment_method === 'Pay on Delivery'){
+      adminPayments.filter(payment => Number(payment.order_id) === Number(order.id) && payment.payment_method === 'Pay on Delivery' && payment.status === 'pending')
+        .forEach(payment => { payment.status = 'paid'; });
+    }
+    if(whatsappWindow && whatsappUrl) whatsappWindow.location.href = whatsappUrl;
+    else if(whatsappUrl && !whatsappWindow) showAdminToast('Order updated; WhatsApp was blocked. Use the invoice link to message the customer.','error');
+    renderAdminDashboard();
+    showAdminToast(`Order marked as ${orderStatusLabel(status)}`);
+  }catch(error){
+    if(whatsappWindow) whatsappWindow.close();
+    console.error('Could not transition order:',error);
+    showAdminToast('Could not update order: ' + error.message,'error');
+  }
+}
+
+async function updateSelectedOrderStatuses(status){
+  const selected = [...selectedOrderIds].map(id => adminOrders.find(order => String(order.id) === id)).filter(Boolean);
+  const expected = status === 'confirmed' ? 'pending' : status === 'shipped' ? 'confirmed' : 'shipped';
+  const eligible = selected.filter(order => normalizedOrderStatus(order.status) === expected);
+  if(!eligible.length){
+    showAdminToast(`Select orders that are ${expected === 'pending' ? 'Pending' : orderStatusLabel(expected)}.`,'error');
+    return;
+  }
+  try{
+    for(const order of eligible){
+      await dbAdminSetOrderStatus(Number(order.id),status);
+      order.status = status;
+      if(status === 'delivered' && order.payment_method === 'Pay on Delivery'){
+        adminPayments.filter(payment => Number(payment.order_id) === Number(order.id) && payment.payment_method === 'Pay on Delivery' && payment.status === 'pending')
+          .forEach(payment => { payment.status = 'paid'; });
+      }
+    }
+    const skipped = selected.length - eligible.length;
+    selectedOrderIds.clear();
+    renderAdminDashboard();
+    showAdminToast(`${eligible.length} order${eligible.length === 1 ? '' : 's'} marked as ${orderStatusLabel(status)}${skipped ? `; ${skipped} skipped` : ''}`);
+  }catch(error){
+    console.error('Could not update selected orders:',error);
+    selectedOrderIds.clear();
+    await loadAdminData();
+    showAdminToast('Some selected orders could not be updated: ' + error.message,'error');
+  }
+}
+
+function sendSelectedInvoices(){
+  const orders = [...selectedOrderIds].map(id => adminOrders.find(order => String(order.id) === id)).filter(Boolean);
+  const ordersWithPhones = orders.filter(order => order.phone);
+  if(!ordersWithPhones.length){
+    showAdminToast('Select orders with a customer phone number first.','error');
+    return;
+  }
+  ordersWithPhones.forEach(order => {
+    const invoiceUrl = `${window.location.origin}/invoice?order_id=${Number(order.id)}`;
+    const message = window.buildInvoiceWhatsAppMessage(order,itemsForOrder(order.id),invoiceUrl,adminMoney);
+    const url = window.buildWhatsAppUrl(order.phone,message);
+    if(url) window.open(url,'_blank','noopener,noreferrer');
+  });
+  showAdminToast(`${ordersWithPhones.length} WhatsApp invoice message${ordersWithPhones.length === 1 ? '' : 's'} ready`);
+}
+
+async function markPaymentAsPaid(paymentId){
+  try{
+    const orderStatus = await dbAdminMarkPaymentPaid(paymentId);
+    const payment = adminPayments.find(item => Number(item.id) === Number(paymentId));
+    if(payment) payment.status = 'paid';
+    const order = payment && adminOrders.find(item => Number(item.id) === Number(payment.order_id));
+    if(order && orderStatus) order.status = orderStatus;
+    renderAdminDashboard();
+    showAdminToast(`Payment marked as Paid - Order ${orderStatusLabel(orderStatus || order?.status || 'confirmed')}`);
+  }catch(error){
+    console.error('Could not mark payment as paid:',error);
+    showAdminToast('Could not mark payment as Paid: ' + error.message,'error');
+  }
+}
+
 async function updatePaymentStatus(select){
   const oldStatus = adminPayments.find(payment => Number(payment.id) === Number(select.dataset.paymentStatus))?.status;
   select.disabled = true;
@@ -404,10 +660,12 @@ async function updatePaymentStatus(select){
     const payment = adminPayments.find(row => Number(row.id) === Number(select.dataset.paymentStatus));
     if(payment) payment.status = select.value;
     renderAdminDashboard();
+    showAdminToast(`Payment marked as ${select.value[0].toUpperCase()+select.value.slice(1)}`);
   }catch(error){
     console.error('Could not update payment status:',error);
     select.value = oldStatus;
     if(adminStatus) adminStatus.textContent = 'Could not update payment status: ' + error.message;
+    showAdminToast('Could not update payment: ' + error.message,'error');
   }finally{ select.disabled = false; }
 }
 

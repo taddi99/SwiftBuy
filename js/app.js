@@ -125,10 +125,12 @@ function render(){
 
 function updateAccountHeader(){
   const name = $('#headerUser');
+  const adminLink = $('#headerAdminLink');
   const logout = $('#headerLogout');
   if(!name || !logout) return;
   const signedIn = Boolean(useSupabase && supabaseUser);
   name.hidden = !signedIn;
+  if(adminLink) adminLink.hidden = !(signedIn && isStoreAdmin);
   logout.hidden = !signedIn;
   name.textContent = signedIn ? accountDisplayName || supabaseUser.user_metadata?.full_name || supabaseUser.email : '';
 }
@@ -444,7 +446,7 @@ async function showAuth(mode='login'){
   const content = !useSupabase
     ? '<h1>Welcome Back</h1><p class="auth-subtitle">Sign in to continue to SwiftBuy</p><p class="form-message auth-message">Supabase is not connected. Check <b>.env.local</b> and start the app with <code>node server.js</code>.</p>'
     : supabaseUser
-    ? `<h1>My Account</h1><div class="account-profile"><img class="profile-avatar" src="${escapeHtml(avatarUrl)}" alt="Profile photo" ${avatarUrl ? '' : 'hidden'} onerror="this.hidden=true"><p><b>${escapeHtml(profile?.full_name || supabaseUser.user_metadata?.full_name || supabaseUser.email)}</b><br><span class="muted">${escapeHtml(supabaseUser.email)}</span></p></div><form class="profile-photo-form" onsubmit="uploadProfilePhoto(event)"><label for="profilePhoto">Profile picture</label><input id="profilePhoto" name="photo" type="file" accept="image/*" required><p class="form-message" id="profilePhotoMessage" role="status"></p><button class="checkout-button" type="submit">Save picture</button></form><button class="footer-account" onclick="signOut().catch(error=>alert(error.message))">Log Out</button>`
+    ? `<h1>My Account</h1><div class="account-profile"><img class="profile-avatar" src="${escapeHtml(avatarUrl)}" alt="Profile photo" ${avatarUrl ? '' : 'hidden'} onerror="this.hidden=true"><p><b>${escapeHtml(profile?.full_name || supabaseUser.user_metadata?.full_name || supabaseUser.email)}</b><br><span class="muted">${escapeHtml(supabaseUser.email)}</span></p></div><form class="profile-photo-form" onsubmit="uploadProfilePhoto(event)"><label for="profilePhoto">Profile picture</label><input id="profilePhoto" name="photo" type="file" accept="image/*" required><p class="form-message" id="profilePhotoMessage" role="status"></p><button class="checkout-button" type="submit">Save picture</button></form>${isStoreAdmin ? '<a class="checkout-button admin-account-link" href="admin.html">Go to Admin Dashboard →</a>' : ''}<button class="footer-account" onclick="signOut().catch(error=>alert(error.message))">Log Out</button>`
     : authMode === 'recovery'
     ? `<h1>Reset your password</h1><p class="auth-subtitle">Enter your email and we'll send you a password reset link.</p><form class="auth-form" onsubmit="requestPasswordReset(event)"><label>Email<input name="email" type="email" autocomplete="email" placeholder="you@example.com" required></label><p class="form-message auth-message" id="authMessage" role="status" aria-live="polite"></p><button class="auth-submit" type="submit">Send reset link</button></form><p class="auth-switch">Remembered your password? <button type="button" onclick="showAuth('login')">Back to login</button></p>`
     : authMode === 'signup'

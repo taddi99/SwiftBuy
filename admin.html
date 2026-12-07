@@ -12,7 +12,7 @@
   <header class="admin-header">
     <div class="page-width admin-header-inner">
       <a class="logo" href="index.html"><span class="logo-mark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 4h2l2.2 11.2a2 2 0 0 0 2 1.6h8.5a2 2 0 0 0 1.9-1.4L22 8H6"/><circle cx="10" cy="20" r="1"/><circle cx="18" cy="20" r="1"/></svg></span>SwiftBuy</a>
-      <div class="admin-header-actions"><span id="adminGreeting"></span><a class="footer-account" href="index.html">View store</a><button class="checkout-button" onclick="adminSignOut()">Logout</button></div>
+      <div class="admin-header-actions"><span id="adminGreeting"></span><a class="footer-account" href="index.html">View store</a><button class="checkout-button" onclick="adminSignOut()">Log Out</button></div>
     </div>
   </header>
   <main class="page-width admin-main">
@@ -21,10 +21,10 @@
     <p class="admin-status" id="adminStatus" role="status" aria-live="polite"></p>
     <section class="admin-stats" aria-label="Store overview">
       <article class="admin-stat"><span>Total customers</span><strong id="statCustomers">—</strong></article>
-      <article class="admin-stat"><span>Total orders</span><strong id="statOrders">—</strong></article>
-      <article class="admin-stat"><span>Total revenue</span><strong id="statRevenue">—</strong></article>
+      <button class="admin-stat admin-stat-action" type="button" data-stat-action="orders"><span>Total orders</span><strong id="statOrders">—</strong></button>
+      <button class="admin-stat admin-stat-action" type="button" data-stat-action="revenue"><span>Total revenue</span><strong id="statRevenue">—</strong></button>
       <article class="admin-stat"><span>Total products</span><strong id="statProducts">—</strong></article>
-      <article class="admin-stat"><span>Pending orders</span><strong id="statPending">—</strong></article>
+      <button class="admin-stat admin-stat-action" type="button" data-stat-action="pending"><span>Pending orders</span><strong id="statPending">—</strong></button>
     </section>
     <nav class="admin-tabs" aria-label="Dashboard sections">
       <button class="admin-tab active" data-tab="customers">Customers</button>
@@ -45,14 +45,33 @@
 
     <section class="admin-view" id="ordersView">
       <div class="admin-panel">
-        <div class="admin-panel-heading"><h2>Orders</h2><div class="admin-filters"><input id="orderSearch" type="search" placeholder="Search orders" aria-label="Search orders"><input id="orderFrom" type="date" aria-label="Orders from"><input id="orderTo" type="date" aria-label="Orders through"></div></div>
-        <div class="table-scroll"><table><thead><tr><th>Order</th><th>Customer</th><th>Phone</th><th>Items</th><th>Total</th><th>Status</th><th>Date</th><th></th></tr></thead><tbody id="orderRows"></tbody></table></div>
+        <div class="admin-panel-heading"><h2>Orders</h2></div>
+        <div class="admin-order-toolbar">
+          <div class="admin-filter-buttons" id="orderStatusFilters" aria-label="Filter orders by status">
+            <button type="button" class="admin-filter-button active" data-order-filter="all">All</button>
+            <button type="button" class="admin-filter-button" data-order-filter="pending">Pending</button>
+            <button type="button" class="admin-filter-button" data-order-filter="confirmed">Confirmed</button>
+            <button type="button" class="admin-filter-button" data-order-filter="shipped">Shipped</button>
+            <button type="button" class="admin-filter-button" data-order-filter="delivered">Delivered</button>
+            <button type="button" class="admin-filter-button" data-order-filter="cancelled">Cancelled</button>
+          </div>
+          <div class="admin-filters"><input id="orderSearch" type="search" placeholder="Search order, customer, phone or product" aria-label="Search orders"><input id="orderFrom" type="date" aria-label="Orders from"><input id="orderTo" type="date" aria-label="Orders through"></div>
+        </div>
+        <div class="admin-bulk-bar" id="orderBulkBar" hidden>
+          <span id="selectedOrderCount">0 selected</span>
+          <button type="button" class="secondary-button" data-bulk-order-status="confirmed">Mark as Confirmed</button>
+          <button type="button" class="secondary-button" data-bulk-order-status="shipped">Mark as Shipped</button>
+          <button type="button" class="secondary-button" data-bulk-order-status="delivered">Mark as Delivered</button>
+          <button type="button" class="checkout-button" data-bulk-whatsapp>Send WhatsApp Invoice</button>
+          <button type="button" class="secondary-button" data-clear-order-selection>Clear</button>
+        </div>
+        <div class="table-scroll"><table><thead><tr><th><input id="orderSelectAll" type="checkbox" aria-label="Select all visible orders"></th><th>Order</th><th>Customer</th><th>Phone</th><th>Items</th><th>Total</th><th>Status</th><th>Date</th><th>Actions</th></tr></thead><tbody id="orderRows"></tbody></table></div>
       </div>
     </section>
 
     <section class="admin-view" id="productsView">
       <div class="admin-panel">
-        <div class="admin-panel-heading"><h2>Products</h2><select class="admin-product-filter" id="productCategoryFilter" aria-label="Filter products by category"></select><button class="checkout-button" onclick="openProductForm()">Add new product</button></div>
+        <div class="admin-panel-heading"><h2>Products</h2><div class="admin-category-filter" id="productCategoryFilter" aria-label="Filter products by category"></div><button class="checkout-button" onclick="openProductForm()">Add new product</button></div>
         <div class="table-scroll"><table><thead><tr><th>Image</th><th>Name</th><th>Category</th><th>Price</th><th>Stock</th><th>Status</th><th></th></tr></thead><tbody id="productRows"></tbody></table></div>
       </div>
       <section class="admin-panel admin-product-editor" id="productEditor" hidden>
@@ -103,8 +122,13 @@
         <div class="admin-panel-heading"><h2>Invoices and payments</h2><div class="admin-filters"><input id="recordSearch" type="search" placeholder="Search records" aria-label="Search records"><input id="recordFrom" type="date" aria-label="Records from"><input id="recordTo" type="date" aria-label="Records through"></div></div>
         <h3>Invoices</h3>
         <div class="table-scroll"><table><thead><tr><th>Invoice</th><th>Order</th><th>Customer</th><th>Amount</th><th>Date</th><th></th></tr></thead><tbody id="invoiceRows"></tbody></table></div>
-        <h3>Payments</h3>
-        <div class="table-scroll"><table><thead><tr><th>Order</th><th>Customer</th><th>Method</th><th>Amount</th><th>Status</th><th>Date</th><th></th></tr></thead><tbody id="paymentRows"></tbody></table></div>
+        <div class="admin-panel-heading admin-records-subheading" id="paymentsSection"><h3>Payments</h3><div class="admin-filter-buttons" id="paymentStatusFilters" aria-label="Filter payments by status">
+          <button type="button" class="admin-filter-button active" data-payment-filter="all">All</button>
+          <button type="button" class="admin-filter-button" data-payment-filter="pending">Pending</button>
+          <button type="button" class="admin-filter-button" data-payment-filter="paid">Paid</button>
+          <button type="button" class="admin-filter-button" data-payment-filter="failed">Failed</button>
+        </div></div>
+        <div class="table-scroll"><table><thead><tr><th>Order</th><th>Customer</th><th>Method</th><th>Ecocash reference</th><th>Amount</th><th>Status</th><th>Date</th><th>Actions</th></tr></thead><tbody id="paymentRows"></tbody></table></div>
         <h3>Customers</h3>
         <div class="table-scroll"><table><thead><tr><th>Full name</th><th>Email</th><th>Phone</th><th>Date joined</th></tr></thead><tbody id="recordCustomerRows"></tbody></table></div>
         <h3>Products</h3>
@@ -115,6 +139,7 @@
   <div class="modal" id="adminModal" onclick="if(event.target===this)closeAdminModal()">
     <div class="modal-box"><div class="modal-heading"><h2 id="adminModalTitle"></h2><button class="icon-close" onclick="closeAdminModal()" aria-label="Close dialog">×</button></div><div id="adminModalBody"></div></div>
   </div>
+  <div class="admin-toast" id="adminToast" role="status" aria-live="polite"></div>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="js/supabase-config.js"></script>
   <script src="js/supabase.js"></script>

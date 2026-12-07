@@ -21,6 +21,7 @@
         <button class="action-button" onclick="showWishlist()"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.8 8.7c0 5.2-8.8 10.2-8.8 10.2S3.2 13.9 3.2 8.7A4.2 4.2 0 0 1 11 6.4l1 1 1-1a4.2 4.2 0 0 1 7.8 2.3Z"/></svg> Wishlist <span id="wishCount">(0)</span></button>
         <button class="bag-button" onclick="openCart()"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 8h14l1 12H4L5 8Z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/></svg> Bag <span class="bag-count" id="cartCount">0</span></button>
         <span id="headerUser" class="header-user" aria-live="polite" hidden></span>
+        <a id="headerAdminLink" class="header-admin-link" href="admin.html" hidden>Admin</a>
         <button id="headerLogout" class="header-logout" onclick="signOut().catch(error=>alert(error.message))" hidden>Logout</button>
         <button class="account-button" onclick="showAuth()" aria-label="Account"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="3.5"/><path d="M5 20a7 7 0 0 1 14 0"/></svg></button>
       </div>
