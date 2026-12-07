@@ -186,7 +186,7 @@ function updateCartUI(){
   const count = validItems.reduce((sum,item) => sum + item.qty, 0);
   const subtotal = validItems.reduce((sum,item) => sum + Number(item.product.price) * item.qty, 0);
   const discount = 0;
-  const shipping = subtotal === 0 || subtotal - discount >= 75 ? 0 : 6.99;
+  const shipping = 0;
   $('#cartCount').textContent = count;
   $('#wishCount').textContent = `(${wishlist.length})`;
   $('#cartItems').innerHTML = validItems.map(item => `
@@ -653,7 +653,7 @@ async function checkout(){
   const items = cart.map(item => ({...item,product:findProduct(item.id)})).filter(item => item.product);
   const subtotal = items.reduce((sum,item) => sum + Number(item.product.price) * item.qty, 0);
   const discount = 0;
-  const shipping = subtotal - discount >= 75 ? 0 : 6.99;
+  const shipping = 0;
   prepareStandardModal();
   $('#modalTitle').textContent = 'Checkout';
   $('#modalBody').innerHTML = `
