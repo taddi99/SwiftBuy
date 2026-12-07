@@ -452,7 +452,7 @@ function attachAdminHandlers(){
     const bulkWhatsApp = event.target.closest('[data-bulk-whatsapp]');
     const clearSelection = event.target.closest('[data-clear-order-selection]');
     if(orderDetail) renderOrderDetail(Number(orderDetail.dataset.orderDetail));
-    if(invoice) openOrderInvoice(Number(invoice.dataset.openOrder));
+    if(invoice) openOrderInvoice(Number(invoice.dataset.openOrder || invoice.dataset.viewOrderInvoice));
     if(printInvoice) openOrderPrint(Number(printInvoice.dataset.printOrderInvoice));
     if(remove) deleteAdminOrder(Number(remove.dataset.deleteOrder));
     if(removePayment) deleteAdminPayment(Number(removePayment.dataset.deletePayment));

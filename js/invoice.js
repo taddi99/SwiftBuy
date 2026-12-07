@@ -209,6 +209,9 @@ async function loadInvoice(){
     invoiceState.hidden = true;
     document.getElementById('downloadInvoicePdf').addEventListener('click', downloadInvoicePdf);
     document.getElementById('printInvoice').addEventListener('click', () => window.print());
+    if(new URLSearchParams(window.location.search).get('print') === '1'){
+      setTimeout(() => window.print(),500);
+    }
   }catch(error){
     console.error('Could not load invoice:', error);
     setInvoiceState('Could not load this invoice. Please try again or contact SwiftBuy.', 'error');
