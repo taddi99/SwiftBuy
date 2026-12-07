@@ -73,6 +73,6 @@ Checkout requires an authenticated customer. Logged-in users get their cart/wish
 - If you get an RLS error, verify both SQL setup files have been run and the intended Auth user has `profiles.role = 'admin'`.
 
 ## Discounts / shipping
-- Product discounts are shown on sale items using their current and original prices. Coupon-code promotions have been removed. Free shipping applies to orders of $75 or more; otherwise shipping is $6.99.
+- Product discounts are shown on sale items using their current and original prices. Coupon-code promotions have been removed. Delivery is free on every order.
 
 Customer account deletion uses an admin-only database function; it removes the Auth profile and shopping cart while retaining historical orders, invoices, and payment records. No service-role key is exposed to the browser.

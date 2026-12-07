@@ -257,9 +257,17 @@ insert into public.storefront_settings (
   description, cta_label, note_one, note_two
 ) values (
   true, '✧ SPRING SALE · ENDS SUNDAY', 'Everything you love,', 'delivered',
-  'fast.', 'Top-rated tech, fashion and home picks with free shipping over $75 and easy 30-day returns.',
-  'Shop the sale', 'Featured deal ends soon', 'Free shipping over $75'
+  'fast.', 'Top-rated tech, fashion and home picks with free delivery on every order and easy 30-day returns.',
+  'Shop the sale', 'Featured deal ends soon', 'Free delivery on every order'
 ) on conflict (id) do nothing;
+
+update public.storefront_settings
+set description = 'Top-rated tech, fashion and home picks with free delivery on every order and easy 30-day returns.'
+where id = true
+  and description = 'Top-rated tech, fashion and home picks with free shipping over $75 and easy 30-day returns.';
+update public.storefront_settings
+set note_two = 'Free delivery on every order'
+where id = true and note_two = 'Free shipping over $75';
 
 insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
 values ('product-images', 'product-images', true, 10485760, array['image/jpeg','image/png','image/webp','image/gif'])

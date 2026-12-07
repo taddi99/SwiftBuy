@@ -731,7 +731,7 @@ function showInvoice(invoice){
 }
 function downloadInvoice(){
   if(!currentInvoice) return;
-  const documentHtml = `<!doctype html><html><head><meta charset="utf-8"><title>${escapeHtml(currentInvoice.invoice_number)}</title><style>body{font:16px Arial,sans-serif;color:#1a1512;background:#fff8ec;margin:40px}.invoice{max-width:760px;margin:auto;padding:32px;background:#fff;border:1px solid #e8dccb;border-radius:16px}.invoice table{width:100%;border-collapse:collapse;margin:24px 0}.invoice th,.invoice td{text-align:left;padding:10px;border-bottom:1px solid #e8dccb}.invoice-totals{max-width:320px;margin-left:auto}.invoice-totals p,.invoice-totals h3{display:flex;justify-content:space-between}</style></head><body>${invoiceMarkup(currentInvoice)}<script>window.onload=()=>window.print();</script></body></html>`;
+  const documentHtml = `<!doctype html><html><head><meta charset="UTF-8"><title>${escapeHtml(currentInvoice.invoice_number)}</title><style>body{font:16px Arial,sans-serif;color:#1a1512;background:#fff8ec;margin:40px}.invoice{max-width:760px;margin:auto;padding:32px;background:#fff;border:1px solid #e8dccb;border-radius:16px}.invoice table{width:100%;border-collapse:collapse;margin:24px 0}.invoice th,.invoice td{text-align:left;padding:10px;border-bottom:1px solid #e8dccb}.invoice-totals{max-width:320px;margin-left:auto}.invoice-totals p,.invoice-totals h3{display:flex;justify-content:space-between}</style></head><body>${invoiceMarkup(currentInvoice)}<script>window.onload=()=>window.print();</script></body></html>`;
   const printWindow = window.open('', '_blank');
   if(!printWindow){ alert('Allow pop-ups to print or save your invoice.'); return; }
   printWindow.document.write(documentHtml);
