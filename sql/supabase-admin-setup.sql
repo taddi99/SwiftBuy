@@ -139,7 +139,7 @@ create table if not exists public.storefront_settings (
   headline_highlight text not null,
   description text not null,
   cta_label text not null,
-  promo_code text not null,
+  promo_code text not null check (length(trim(promo_code)) > 0),
   promo_percent numeric(5,2) not null check (promo_percent >= 0 and promo_percent <= 100),
   note_one text not null,
   note_two text not null,
