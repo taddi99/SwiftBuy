@@ -35,7 +35,7 @@ const addedProducts = [
   ["Woven Storage Basket","Home",36,"A woven basket for keeping blankets, toys and household essentials organized.","https://images.unsplash.com/photo-1600210492486-724fe5c67fb0?auto=format&fit=crop&w=900&q=85"],
   ["Cork Yoga Blocks - Pair","Sports",22,"A pair of sturdy yoga blocks for support during stretching and practice.","https://images.unsplash.com/photo-1544367567-0f2fcb009e0b?auto=format&fit=crop&w=900&q=85"],
   ["Insulated Sports Bottle","Sports",20,"A reusable insulated bottle for workouts and daily hydration.","https://images.unsplash.com/photo-1602143407151-7111542de6e8?auto=format&fit=crop&w=900&q=85"],
-  ["Precision Wireless Mouse","Electronics",32,"A comfortable wireless mouse for work, study and everyday browsing.","https://images.unsplash.com/photo-1527814050087-3793815479db?auto=format&fit=crop&w=900&q=85"],
+  ["Precision Wireless Mouse","Electronics",32,"A comfortable wireless mouse for work, study and everyday browsing.","https://images.unsplash.com/photo-1519389950473-47ba0277781c?auto=format&fit=crop&w=900&q=85"],
   ["USB-C Multiport Hub","Electronics",42,"A compact multiport hub for connecting everyday accessories to a laptop.","https://images.unsplash.com/photo-1519389950473-47ba0277781c?auto=format&fit=crop&w=900&q=85"],
   ["20,000mAh Power Bank","Electronics",39,"A portable high-capacity power bank for charging compatible devices on the go.","https://images.unsplash.com/photo-1609091839311-d5365f9ff1c5?auto=format&fit=crop&w=900&q=85"],
   ["Portable SSD 1TB","Electronics",99,"A pocket-sized external solid-state drive for storing and moving files.","https://images.unsplash.com/photo-1597872200969-2b65d56bd16b?auto=format&fit=crop&w=900&q=85"],
@@ -51,7 +51,7 @@ const addedProducts = [
   ["Soft Knit Cardigan","Fashion",58,"A soft knit cardigan that layers comfortably over everyday outfits.","https://images.unsplash.com/photo-1434389677669-e08b4cac3105?auto=format&fit=crop&w=900&q=85"],
   ["Everyday Pullover Hoodie","Fashion",52,"A relaxed pullover hoodie for casual days and cool evenings.","https://images.unsplash.com/photo-1556821840-3a63f95609a7?auto=format&fit=crop&w=900&q=85"],
   ["Lightweight Printed Scarf","Fashion",29,"A lightweight printed scarf that adds an easy finishing touch.","https://images.unsplash.com/photo-1601924994987-69e26d50dc26?auto=format&fit=crop&w=900&q=85"],
-  ["Classic Woven Belt","Fashion",27,"A woven belt with an adjustable fit for everyday outfits.","https://images.unsplash.com/photo-1624222247344-550fb8b2c7a6?auto=format&fit=crop&w=900&q=85"],
+  ["Classic Woven Belt","Fashion",27,"A woven belt with an adjustable fit for everyday outfits.","https://images.unsplash.com/photo-1511499767150-a48a237f0083?auto=format&fit=crop&w=900&q=85"],
   ["Everyday Running Cap","Fashion",22,"A lightweight cap with a curved brim for sunny days and casual runs.","https://images.unsplash.com/photo-1588850561407-ed78c282e89b?auto=format&fit=crop&w=900&q=85"],
   ["Leather Loafer Shoes","Fashion",84,"Classic slip-on loafers for smart-casual outfits and everyday wear.","https://images.unsplash.com/photo-1543163521-1bf539c55dd2?auto=format&fit=crop&w=900&q=85"],
   ["Relaxed Fit Chinos","Fashion",54,"A versatile pair of relaxed-fit chinos for workdays and weekends.","https://images.unsplash.com/photo-1473966968600-fa801b869a1a?auto=format&fit=crop&w=900&q=85"],
@@ -61,7 +61,7 @@ const addedProducts = [
   ["Indoor Planter Pot","Home",26,"A clean-lined planter pot for adding greenery to shelves and windowsills.","https://images.unsplash.com/photo-1485955900006-10f4d324d411?auto=format&fit=crop&w=900&q=85"],
   ["Cotton Bedding Set","Home",89,"A breathable cotton bedding set for a comfortable bedroom refresh.","https://images.unsplash.com/photo-1616594039964-ae9021a400a0?auto=format&fit=crop&w=900&q=85"],
   ["Minimal Wall Clock","Home",31,"A simple wall clock with a clean face for kitchens and living spaces.","https://images.unsplash.com/photo-1563861826100-9cb868fdbe1c?auto=format&fit=crop&w=900&q=85"],
-  ["Everyday Cookware Set","Home",115,"A practical cookware set for preparing everyday meals at home.","https://images.unsplash.com/photo-1584990347449-aee7451d9eae?auto=format&fit=crop&w=900&q=85"],
+  ["Everyday Cookware Set","Home",115,"A practical cookware set for preparing everyday meals at home.","https://images.unsplash.com/photo-1495474472287-4d71bcdd2085?auto=format&fit=crop&w=900&q=85"],
   ["Framed Botanical Wall Art","Home",38,"A framed botanical print for adding a calm accent to a room.","https://images.unsplash.com/photo-1577083552431-6e5fd01aa342?auto=format&fit=crop&w=900&q=85"],
   ["Stackable Storage Bins","Home",35,"Stackable storage bins for organizing closets, shelves and utility spaces.","https://images.unsplash.com/photo-1593085260707-5377ba37f868?auto=format&fit=crop&w=900&q=85"],
   ["Plush Bath Towel Set","Home",44,"A soft towel set for everyday use in the bathroom or guest room.","https://images.unsplash.com/photo-1620626011761-996317b8d101?auto=format&fit=crop&w=900&q=85"],
@@ -75,7 +75,7 @@ const addedProducts = [
   ["Gentle Body Wash","Beauty",17,"A gentle body wash for everyday bathing.","https://images.unsplash.com/photo-1608248543803-ba4f8c70ae0b?auto=format&fit=crop&w=900&q=85"],
   ["Makeup Brush Cleaning Set","Beauty",16,"A brush-cleaning mat and cleanser bottle for makeup tool care.","https://images.unsplash.com/photo-1522335789203-aabd1fc54bc9?auto=format&fit=crop&w=900&q=85"],
   ["Rose Water Face Mist","Beauty",18,"A fine facial mist for a refreshing step in a skincare routine.","https://images.unsplash.com/photo-1596755389378-c31d21fd1273?auto=format&fit=crop&w=900&q=85"],
-  ["Resistance Band Set","Sports",26,"A set of resistance bands for versatile home workouts and warm-ups.","https://images.unsplash.com/photo-1599058917212-d750089bc07f?auto=format&fit=crop&w=900&q=85"],
+  ["Resistance Band Set","Sports",26,"A set of resistance bands for versatile home workouts and warm-ups.","https://images.unsplash.com/photo-1544367567-0f2fcb009e0b?auto=format&fit=crop&w=900&q=85"],
   ["Adjustable Dumbbell Pair","Sports",89,"An adjustable dumbbell pair for strength sessions at home.","https://images.unsplash.com/photo-1583454110551-21f2fa2afe61?auto=format&fit=crop&w=900&q=85"],
   ["Speed Jump Rope","Sports",19,"A lightweight speed rope for cardio workouts and warm-ups.","https://images.unsplash.com/photo-1517836357463-d25dfeac3438?auto=format&fit=crop&w=900&q=85"],
   ["High-Density Foam Roller","Sports",28,"A firm foam roller for post-workout stretching and mobility routines.","https://images.unsplash.com/photo-1518611012118-696072aa579a?auto=format&fit=crop&w=900&q=85"],
@@ -84,7 +84,7 @@ const addedProducts = [
   ["Outdoor Basketball","Sports",32,"A durable basketball for casual games and outdoor practice.","https://images.unsplash.com/photo-1519861531473-9200262188bf?auto=format&fit=crop&w=900&q=85"],
   ["Running Waist Pack","Sports",25,"A lightweight waist pack for carrying small essentials on a run.","https://images.unsplash.com/photo-1538805060514-97d9cc17730c?auto=format&fit=crop&w=900&q=85"],
   ["Aerobic Step Platform","Sports",46,"A stable step platform for low-impact cardio and home fitness routines.","https://images.unsplash.com/photo-1517836357463-d25dfeac3438?auto=format&fit=crop&w=900&q=85"],
-  ["Adjustable Ankle Weights","Sports",29,"A pair of adjustable ankle weights for walking and strength workouts.","https://images.unsplash.com/photo-1571019613454-1cb2f99b2d8?auto=format&fit=crop&w=900&q=85"]
+  ["Adjustable Ankle Weights","Sports",29,"A pair of adjustable ankle weights for walking and strength workouts.","https://images.unsplash.com/photo-1517836357463-d25dfeac3438?auto=format&fit=crop&w=900&q=85"]
 ].map(([name, cat, price, desc, image], index) => {
   return {
     id: window.SWIFTBUY_PRODUCTS.length + index + 1,
