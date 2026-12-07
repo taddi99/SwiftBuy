@@ -531,5 +531,6 @@ document.addEventListener('keydown', event => { if(event.key === 'Escape'){ clos
   }
   catch(error){ console.error('Could not initialize Supabase; using the local catalogue:', error); }
   if(useSupabase) await reloadShopData();
+  else updatePriceRange();
   render();
 })();
