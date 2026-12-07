@@ -73,6 +73,6 @@ Checkout requires an authenticated customer. Logged-in users get their cart/wish
 - If you get an RLS error, verify both SQL setup files have been run and the intended Auth user has `profiles.role = 'admin'`.
 
 ## Discounts / shipping
-- Product discounts are shown on sale items using their current and original prices. Coupon-code promotions have been removed. Delivery is free on every new order. Previously saved orders retain their recorded totals unless explicitly reconciled.
+- Product discounts are shown on sale items using their current and original prices. Coupon-code promotions have been removed. Delivery is free on every new order. Running `sql/supabase-admin-setup.sql` sets delivery to zero on historical orders and recalculates totals. It preserves amounts already marked paid and records any excess in `orders.credit_due` for credit/refund review; pending or failed payment amounts are adjusted to the new order total.
 
 Customer account deletion uses an admin-only database function; it removes the Auth profile and shopping cart while retaining historical orders, invoices, and payment records. No service-role key is exposed to the browser.

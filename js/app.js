@@ -714,7 +714,7 @@ function invoiceMarkup(invoice){
     <p><b>Order:</b> ${escapeHtml(invoice.order_number)} · <b>Date:</b> ${escapeHtml(date)}</p>
     <div class="invoice-customer"><b>${escapeHtml(invoice.customer_name)}</b><br>${escapeHtml(invoice.email)}<br>${escapeHtml(invoice.phone)}<br>${escapeHtml(invoice.address)}${invoice.city ? ', '+escapeHtml(invoice.city) : ''}</div>
     <table><thead><tr><th>Item</th><th>Qty</th><th>Price</th><th>Total</th></tr></thead><tbody>${invoiceRows(invoice)}</tbody></table>
-    <div class="invoice-totals"><p>Subtotal <b>${money(invoice.subtotal)}</b></p><p>Discount <b>-${money(invoice.discount)}</b></p><p>Delivery fee <b>${money(invoice.shipping)}</b></p><h3>Total <span>${money(invoice.total)}</span></h3></div>
+    <div class="invoice-totals"><p>Subtotal <b>${money(invoice.subtotal)}</b></p><p>Discount <b>-${money(invoice.discount)}</b></p><p>Delivery fee <b>${money(invoice.shipping)}</b></p><h3>Total <span>${money(invoice.total)}</span></h3>${Number(invoice.credit_due) > 0 ? `<p>Credit / Refund Review <b>${money(invoice.credit_due)}</b></p>` : ''}</div>
     <p>Payment method: <b>${escapeHtml(invoice.payment_method)}</b></p>
   </section>`;
 }

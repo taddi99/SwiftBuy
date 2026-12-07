@@ -133,11 +133,12 @@ function openPayments(){
 
 function customerOrderTotals(userId){
   const orders = adminOrders.filter(order => order.user_id === userId);
+  const orderIds = new Set(orders.map(order => Number(order.id)));
   return {
     count:orders.length,
-    spent:orders.filter(order => adminPayments.some(payment =>
-      Number(payment.order_id) === Number(order.id) && payment.status === 'paid'
-    )).reduce((sum,order) => sum + Number(order.total),0)
+    spent:adminPayments.filter(payment =>
+      orderIds.has(Number(payment.order_id)) && payment.status === 'paid'
+    ).reduce((sum,payment) => sum + (Number(payment.amount) || 0),0)
   };
 }
 
@@ -294,6 +295,7 @@ function renderRecords(){
       : `<select class="status-select" data-payment-status="${Number(payment.id)}" aria-label="Payment status">${['pending','failed'].map(status => `<option value="${status}" ${status===payment.status?'selected':''}>${status[0].toUpperCase()+status.slice(1)}</option>`).join('')}</select>`;
     return `<tr><td>${adminHtml(order?.order_number)}</td><td>${adminHtml(order?.customer_name)}</td>
       <td>${adminHtml(payment.payment_method)}</td><td>${payment.payment_method === 'Ecocash' ? adminHtml(payment.reference || '—') : '—'}</td><td>${adminMoney(payment.amount)}</td>
+      <td>${Number(order?.credit_due) > 0 ? adminMoney(order.credit_due) : '—'}</td>
       <td>${statusControl}</td><td>${new Date(payment.created_at).toLocaleDateString()}</td>
       <td class="table-actions">${payment.status === 'pending' ? `<button class="secondary-button" data-mark-payment-paid="${Number(payment.id)}">Mark as Paid</button>` : ''}<button class="danger-button" data-delete-payment="${Number(payment.id)}">Delete</button></td></tr>`;
   }).join('') || '<tr><td colspan="8" class="table-empty">No payments found.</td></tr>';
@@ -331,6 +333,7 @@ function renderOrderDetail(orderId){
       <p><b>Payment method</b><span>${adminHtml(order.payment_method || '—')}</span></p>
       <p><b>Ecocash reference</b><span>${adminHtml(ecocashReference)}</span></p>
       <p><b>Order status</b><span>${adminHtml(orderStatusLabel(order.status))}</span></p>
+      ${Number(order.credit_due) > 0 ? `<p><b>Credit / refund review</b><span>${adminMoney(order.credit_due)}</span></p>` : ''}
     </div>
     <div class="table-scroll"><table><thead><tr><th>Item</th><th>Quantity</th><th>Price</th><th>Total</th></tr></thead><tbody>${items.map(item => `<tr><td>${adminHtml(item.product_name)}</td><td>${Number(item.qty)}</td><td>${adminMoney(item.unit_price)}</td><td>${adminMoney(Number(item.unit_price)*Number(item.qty))}</td></tr>`).join('') || '<tr><td colspan="4" class="table-empty">No items found.</td></tr>'}</tbody></table></div>
     <p class="order-detail-total"><b>Total</b><strong>${adminMoney(order.total)}</strong></p>
