@@ -5,6 +5,10 @@ let adminProducts = [];
 let adminPayments = [];
 let adminReviews = [];
 let adminReviewsError = null;
+let reviewFilter = 'all';
+let reviewApprovalRequired = false;
+let expandedAdminReviewIds = new Set();
+let openAdminReviewReplyIds = new Set();
 let orderStatusFilter = 'all';
 let paymentStatusFilter = 'all';
 let productCategoryFilter = 'all';
@@ -49,9 +53,15 @@ async function loadStorefrontSettings(){
   try{
     const settings = {...DEFAULT_STOREFRONT_SETTINGS,...await dbGetStorefrontSettings()};
     Object.keys(DEFAULT_STOREFRONT_SETTINGS).forEach(key => { storefrontForm.elements[key].value = settings[key]; });
+    reviewApprovalRequired = Boolean(settings.review_approval_required);
+    document.getElementById('reviewApprovalRequired').checked = reviewApprovalRequired;
+    document.getElementById('reviewApprovalRequired').disabled = false;
   }catch(error){
     console.error('Could not load homepage banner settings:',error);
     Object.keys(DEFAULT_STOREFRONT_SETTINGS).forEach(key => { storefrontForm.elements[key].value = DEFAULT_STOREFRONT_SETTINGS[key]; });
+    reviewApprovalRequired = false;
+    document.getElementById('reviewApprovalRequired').checked = false;
+    document.getElementById('reviewApprovalRequired').disabled = false;
     document.getElementById('storefrontMessage').textContent = error.code === 'PGRST205'
       ? 'Homepage banner settings are not set up in Supabase. Run sql/supabase-schema.sql and then sql/supabase-admin-setup.sql in the Supabase SQL Editor, then reload this page.'
       : 'Could not load homepage banner settings: ' + error.message;
@@ -81,9 +91,11 @@ async function loadAdminData(){
 function renderAdminDashboard(){
   const revenue = adminPayments.filter(payment => payment.status === 'paid')
     .reduce((sum,payment) => sum + Number(payment.amount),0);
+  const pendingOrders = adminOrders.filter(order => order.status === 'pending').length;
   document.getElementById('statCustomers').textContent = adminCustomers.length;
   document.getElementById('statOrders').textContent = adminOrders.length;
   document.getElementById('statRevenue').textContent = adminMoney(revenue);
+  document.getElementById('statRevenueNote').textContent = `${pendingOrders} pending order${pendingOrders === 1 ? '' : 's'} not counted yet`;
   document.getElementById('statProducts').textContent = adminProducts.length;
   document.getElementById('statPending').textContent = adminOrders.filter(order => order.status === 'pending').length;
   renderCustomers();
@@ -294,20 +306,77 @@ function renderProducts(){
 
 function renderReviews(){
   const rows = document.getElementById('reviewRows');
+  const totalNode = document.getElementById('statReviews');
+  const averageNode = document.getElementById('statReviewAverage');
+  const pendingNode = document.getElementById('statPendingReviews');
   if(adminReviewsError){
-    rows.innerHTML = `<tr><td colspan="6" class="table-empty">Could not load reviews: ${adminHtml(adminReviewsError.message)}. Run sql/supabase-schema.sql and sql/supabase-admin-setup.sql in Supabase.</td></tr>`;
+    totalNode.textContent = '—';
+    averageNode.textContent = '—';
+    pendingNode.textContent = '—';
+    rows.innerHTML = `<tr><td colspan="7" class="table-empty">Could not load reviews: ${adminHtml(adminReviewsError.message)}. Run sql/supabase-schema.sql and then sql/supabase-admin-setup.sql in Supabase.</td></tr>`;
     return;
   }
-  rows.innerHTML = adminReviews.map(review => {
+  const pendingCount = adminReviews.filter(review => (review.status || 'approved') === 'pending').length;
+  const average = adminReviews.length
+    ? adminReviews.reduce((sum,review) => sum + Number(review.rating || 0),0) / adminReviews.length
+    : 0;
+  totalNode.textContent = adminReviews.length;
+  averageNode.textContent = average ? `${average.toFixed(1)} ★` : '—';
+  pendingNode.textContent = pendingCount;
+
+  const query = document.getElementById('reviewSearch').value.trim().toLowerCase();
+  const sort = document.getElementById('reviewSort').value;
+  const visibleReviews = adminReviews.filter(review => {
     const product = adminProducts.find(item => String(item.id) === String(review.product_id));
+    const customer = adminCustomers.find(item => String(item.id) === String(review.user_id));
+    const haystack = [product?.name,review.user_name,customer?.full_name,customer?.email,review.comment]
+      .join(' ').toLowerCase();
+    const status = review.status || 'approved';
+    const rating = Number(review.rating) || 0;
+    const filterMatches = reviewFilter === 'all'
+      || (reviewFilter === 'pending' && status === 'pending')
+      || (reviewFilter === 'low' && rating >= 1 && rating <= 2)
+      || Number(reviewFilter) === rating;
+    return filterMatches && (!query || haystack.includes(query));
+  }).sort((a,b) => {
+    if(sort === 'oldest') return new Date(a.created_at) - new Date(b.created_at);
+    if(sort === 'highest') return Number(b.rating) - Number(a.rating) || new Date(b.created_at) - new Date(a.created_at);
+    if(sort === 'lowest') return Number(a.rating) - Number(b.rating) || new Date(b.created_at) - new Date(a.created_at);
+    return new Date(b.created_at) - new Date(a.created_at);
+  });
+
+  rows.innerHTML = visibleReviews.map(review => {
+    const product = adminProducts.find(item => String(item.id) === String(review.product_id));
+    const customer = adminCustomers.find(item => String(item.id) === String(review.user_id));
     const rating = Math.max(0,Math.min(5,Number(review.rating) || 0));
-    return `<tr><td>${adminHtml(product?.name || `Product ${review.product_id}`)}</td>
-      <td>${adminHtml(review.user_name || 'SwiftBuy customer')}</td>
+    const status = review.status || 'approved';
+    const comment = String(review.comment || '');
+    const isExpanded = expandedAdminReviewIds.has(String(review.id));
+    const shownComment = !isExpanded && comment.length > 100 ? `${comment.slice(0,100)}…` : comment;
+    const productImage = product?.image_url
+      ? `<img src="${adminHtml(product.image_url)}" alt="" loading="lazy">`
+      : '<span aria-hidden="true">—</span>';
+    const statusActions = status === 'approved'
+      ? `<button type="button" class="secondary-button" data-review-status="hidden" data-review-id="${adminHtml(review.id)}">Hide</button>`
+      : `<button type="button" class="secondary-button" data-review-status="approved" data-review-id="${adminHtml(review.id)}">Approve</button>`;
+    const row = `<tr>
+      <td><div class="review-product-cell">${productImage}<strong>${adminHtml(product?.name || `Product ${review.product_id}`)}</strong></div></td>
+      <td class="review-user-cell"><strong>${adminHtml(review.user_name || customer?.full_name || 'SwiftBuy customer')}</strong><small>${adminHtml(customer?.email || 'Email unavailable')}</small></td>
       <td><span class="review-stars" aria-label="${rating} out of 5 stars">${'★'.repeat(rating)}${'☆'.repeat(5-rating)}</span></td>
-      <td class="review-table-comment">${adminHtml(review.comment || '')}</td>
+      <td class="review-comment"><p class="review-comment-text">${adminHtml(shownComment)}</p>${comment.length > 100 ? `<button type="button" class="review-read-more" data-review-expand="${adminHtml(review.id)}">${isExpanded ? 'Show less' : 'Read more'}</button>` : ''}${review.admin_reply ? `<p class="review-reply"><strong>SwiftBuy replied:</strong> ${adminHtml(review.admin_reply)}</p>` : ''}</td>
+      <td><span class="review-status review-status-${adminHtml(status)}">${adminHtml(status.charAt(0).toUpperCase()+status.slice(1))}</span></td>
       <td>${new Date(review.created_at).toLocaleDateString()}</td>
-      <td><button class="danger-button" data-delete-review="${adminHtml(review.id)}">Delete</button></td></tr>`;
-  }).join('') || '<tr><td colspan="6" class="table-empty">No reviews found.</td></tr>';
+      <td><div class="review-action-buttons">${statusActions}<button type="button" class="secondary-button" data-review-reply-toggle="${adminHtml(review.id)}">${review.admin_reply ? 'Edit Reply' : 'Reply'}</button><button type="button" class="danger-button" data-delete-review="${adminHtml(review.id)}">Delete</button></div></td>
+    </tr>`;
+    if(!openAdminReviewReplyIds.has(String(review.id))) return row;
+    const reply = adminHtml(review.admin_reply || '');
+    return `${row}<tr class="review-reply-row"><td colspan="7"><form class="review-reply-form" data-review-reply="${adminHtml(review.id)}">
+      <label for="reviewReply-${adminHtml(review.id)}">Reply as SwiftBuy<textarea id="reviewReply-${adminHtml(review.id)}" name="reply" maxlength="1000" required>${reply}</textarea></label>
+      <div class="review-reply-actions"><button type="submit" class="checkout-button">${review.admin_reply ? 'Update Reply' : 'Post Reply'}</button><button type="button" class="secondary-button" data-review-reply-cancel="${adminHtml(review.id)}">Cancel</button></div>
+    </form></td></tr>`;
+  }).join('') || (adminReviews.length
+    ? '<tr><td colspan="7" class="table-empty">No reviews match your search or filters.</td></tr>'
+    : '<tr><td colspan="7" class="table-empty"><div class="review-empty"><span>No reviews yet. When customers leave a review, it will show here.</span><a class="secondary-button" href="index.html">View Store</a></div></td></tr>');
 }
 
 function recordDateMatches(dateValue, from, to){
@@ -445,6 +514,16 @@ function attachAdminHandlers(){
   document.querySelectorAll('.admin-tab').forEach(button => button.addEventListener('click',() => selectAdminTab(button.dataset.tab)));
   document.getElementById('customerSearch').addEventListener('input',renderCustomers);
   document.getElementById('downloadOrdersExcel').addEventListener('click',exportAdminOrders);
+  ['reviewSearch','reviewSort'].forEach(id => document.getElementById(id).addEventListener('input',renderReviews));
+  document.getElementById('reviewApprovalRequired').addEventListener('change',saveReviewApprovalSetting);
+  document.getElementById('pendingReviewsSummary').addEventListener('click',() => {
+    setReviewFilter('pending');
+    selectAdminTab('reviews');
+  });
+  document.getElementById('reviewRows').addEventListener('submit',event => {
+    const form = event.target.closest('[data-review-reply]');
+    if(form) saveAdminReviewReply(event,form);
+  });
   ['orderSearch','orderFrom','orderTo'].forEach(id => document.getElementById(id).addEventListener('input',() => {
     selectedOrderIds.clear();
     renderOrders();
@@ -488,6 +567,11 @@ function attachAdminHandlers(){
     const bulkStatus = event.target.closest('[data-bulk-order-status]');
     const bulkWhatsApp = event.target.closest('[data-bulk-whatsapp]');
     const clearSelection = event.target.closest('[data-clear-order-selection]');
+    const reviewFilterButton = event.target.closest('[data-review-filter]');
+    const reviewExpand = event.target.closest('[data-review-expand]');
+    const reviewReplyToggle = event.target.closest('[data-review-reply-toggle]');
+    const reviewReplyCancel = event.target.closest('[data-review-reply-cancel]');
+    const reviewStatus = event.target.closest('[data-review-status]');
     if(orderDetail) renderOrderDetail(Number(orderDetail.dataset.orderDetail));
     if(invoice) openOrderInvoice(Number(invoice.dataset.openOrder || invoice.dataset.viewOrderInvoice));
     if(printInvoice) openOrderPrint(Number(printInvoice.dataset.printOrderInvoice));
@@ -496,6 +580,24 @@ function attachAdminHandlers(){
     if(markPaid) markPaymentAsPaid(Number(markPaid.dataset.markPaymentPaid));
     if(transition) transitionOrder(Number(transition.dataset.transitionOrder),transition.dataset.transitionStatus,true);
     if(removeReview) deleteAdminReview(removeReview.dataset.deleteReview);
+    if(reviewFilterButton) setReviewFilter(reviewFilterButton.dataset.reviewFilter);
+    if(reviewExpand){
+      const id = reviewExpand.dataset.reviewExpand;
+      if(expandedAdminReviewIds.has(id)) expandedAdminReviewIds.delete(id);
+      else expandedAdminReviewIds.add(id);
+      renderReviews();
+    }
+    if(reviewReplyToggle){
+      const id = reviewReplyToggle.dataset.reviewReplyToggle;
+      if(openAdminReviewReplyIds.has(id)) openAdminReviewReplyIds.delete(id);
+      else openAdminReviewReplyIds.add(id);
+      renderReviews();
+    }
+    if(reviewReplyCancel){
+      openAdminReviewReplyIds.delete(reviewReplyCancel.dataset.reviewReplyCancel);
+      renderReviews();
+    }
+    if(reviewStatus) updateAdminReviewStatus(reviewStatus.dataset.reviewId,reviewStatus.dataset.reviewStatus,reviewStatus);
     if(orderFilter) selectOrdersByStatus(orderFilter.dataset.orderFilter);
     if(paymentFilter){
       paymentStatusFilter = paymentFilter.dataset.paymentFilter;
@@ -546,6 +648,14 @@ function attachAdminHandlers(){
   storefrontForm.addEventListener('submit',saveStorefrontSettings);
 }
 
+function setReviewFilter(filter){
+  reviewFilter = filter;
+  document.querySelectorAll('[data-review-filter]').forEach(button =>
+    button.classList.toggle('active',button.dataset.reviewFilter === filter)
+  );
+  renderReviews();
+}
+
 async function saveStorefrontSettings(event){
   event.preventDefault();
   const button = storefrontForm.querySelector('button[type="submit"]');
@@ -561,6 +671,77 @@ async function saveStorefrontSettings(event){
     console.error('Could not save homepage banner settings:',error);
     message.textContent = 'Could not save homepage banner settings: ' + error.message;
   }finally{ button.disabled = false; }
+}
+
+async function saveReviewApprovalSetting(){
+  const toggle = document.getElementById('reviewApprovalRequired');
+  const requestedValue = toggle.checked;
+  toggle.disabled = true;
+  try{
+    reviewApprovalRequired = await dbAdminSaveReviewApproval(requestedValue);
+    toggle.checked = reviewApprovalRequired;
+    showAdminToast(reviewApprovalRequired ? 'Review approval is required.' : 'Reviews will show immediately.');
+  }catch(error){
+    console.error('Could not save review approval setting:',error);
+    toggle.checked = reviewApprovalRequired;
+    showAdminToast('Could not save review setting: ' + error.message,'error');
+  }finally{ toggle.disabled = false; }
+}
+
+async function updateAdminReviewStatus(reviewId,status,button){
+  if(!['approved','hidden'].includes(status)) return;
+  const review = adminReviews.find(item => String(item.id) === String(reviewId));
+  if(!review) return;
+  if(button) button.disabled = true;
+  try{
+    await dbAdminSetReviewStatus(reviewId,status);
+    review.status = status;
+    renderReviews();
+    showAdminToast(status === 'approved' ? 'Review approved' : 'Review hidden');
+  }catch(error){
+    console.error('Could not update review status:',error);
+    showAdminToast('Could not update review: ' + error.message,'error');
+  }finally{
+    if(button) button.disabled = false;
+  }
+}
+
+async function saveAdminReviewReply(event,form){
+  event.preventDefault();
+  const reviewId = form.dataset.reviewReply;
+  const reply = form.elements.reply.value.trim();
+  if(!reply){
+    showAdminToast('Write a reply before posting.','error');
+    return;
+  }
+  const button = form.querySelector('button[type="submit"]');
+  button.disabled = true;
+  try{
+    await dbAdminReplyToReview(reviewId,reply);
+    const review = adminReviews.find(item => String(item.id) === String(reviewId));
+    if(review) review.admin_reply = reply;
+    openAdminReviewReplyIds.delete(String(reviewId));
+    renderReviews();
+    showAdminToast('Reply posted');
+  }catch(error){
+    console.error('Could not post review reply:',error);
+    showAdminToast('Could not post reply: ' + error.message,'error');
+  }finally{ button.disabled = false; }
+}
+
+async function deleteAdminReview(reviewId){
+  if(!confirm('Delete this review?')) return;
+  try{
+    await dbAdminDeleteReview(reviewId);
+    adminReviews = adminReviews.filter(review => String(review.id) !== String(reviewId));
+    expandedAdminReviewIds.delete(String(reviewId));
+    openAdminReviewReplyIds.delete(String(reviewId));
+    renderReviews();
+    showAdminToast('Review deleted');
+  }catch(error){
+    console.error('Could not delete review:',error);
+    showAdminToast('Could not delete review: ' + error.message,'error');
+  }
 }
 
 async function updateOrderStatus(select){
