@@ -514,7 +514,8 @@ function attachAdminHandlers(){
   document.querySelectorAll('.admin-tab').forEach(button => button.addEventListener('click',() => selectAdminTab(button.dataset.tab)));
   document.getElementById('customerSearch').addEventListener('input',renderCustomers);
   document.getElementById('downloadOrdersExcel').addEventListener('click',exportAdminOrders);
-  ['reviewSearch','reviewSort'].forEach(id => document.getElementById(id).addEventListener('input',renderReviews));
+  document.getElementById('reviewSearch').addEventListener('input',renderReviews);
+  document.getElementById('reviewSort').addEventListener('change',renderReviews);
   document.getElementById('reviewApprovalRequired').addEventListener('change',saveReviewApprovalSetting);
   document.getElementById('pendingReviewsSummary').addEventListener('click',() => {
     setReviewFilter('pending');

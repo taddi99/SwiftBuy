@@ -37,7 +37,7 @@ swiftbuy-supabase/
 
 ## Setup — 5 minutes
 1. Go to https://supabase.com/dashboard > New Project (free) > note the DB password.
-2. In **SQL Editor**, run `sql/supabase-schema.sql`, then run `sql/supabase-admin-setup.sql`. Rerun both scripts after upgrading an existing project; they create the review table and RLS policies, admin permissions, and the transactional order/payment status actions used by the dashboard.
+2. In **SQL Editor**, run `sql/supabase-schema.sql`, then run `sql/supabase-admin-setup.sql`. Rerun both scripts after upgrading an existing project; they create the review table and moderation fields, review approval setting and admin reply/status actions, RLS policies, admin permissions, and the transactional order/payment status actions used by the dashboard.
 3. Optionally run `sql/supabase-products-seed.sql` to add the starter catalog, Avon examples, and ten new products in each category with Unsplash photos. Avon and additional category prices are samples; verify product details before selling. The script also removes the previously seeded iPhone and Samsung phone listings (but keeps tablets).
 4. Ensure `.env.local` contains `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`. Set the public SwiftBuy WhatsApp destination in `js/supabase-config.js` (`SWIFTBUY_CONFIG.whatsapp`). Never put a secret or service_role key in this file.
 5. Start the app with `node server.js` and open `http://127.0.0.1:8000`. Do not open `index.html` directly with a `file://` URL; confirmation links need the HTTP app URL. The local server reads `.env.local`, exposes only the public URL and publishable key through `/api/config`, and blocks access to dotfiles.
@@ -68,7 +68,7 @@ Checkout requires an authenticated customer. Logged-in users get their cart/wish
 - Profiles: customers can read/update their own profile; admins can read and edit customer details. A database trigger prevents role escalation through the public client.
 - Cart/wishlist and payments: only the owner can read or change their cart/wishlist; payments are created with orders and visible to their owner or admins.
 - Orders: created through the authenticated `place_order` function, which validates stock and prices; customers can read only their own orders and admins can manage all orders.
-- Reviews: publicly readable; authenticated users can create and edit only their own review, with one review per user/product. Only the review owner or a store admin can delete.
+- Reviews: approved reviews are public; pending and hidden reviews are restricted to their author and admins. Authenticated users can create and edit only their own review, with one review per user/product. Only the review owner or a store admin can delete. The admin dashboard stores approval mode in `storefront_settings`, and saves review status/replies in `reviews`.
 - Avatars are publicly readable for display; uploads are limited to the owner's folder. Product images are public for the storefront and uploads are admin-only.
 - If you get an RLS error, verify both SQL setup files have been run and the intended Auth user has `profiles.role = 'admin'`.
 
