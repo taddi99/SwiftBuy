@@ -241,9 +241,63 @@ grant update, delete on public.orders, public.payments to authenticated;
 grant select, update on public.profiles to authenticated;
 
 grant delete on public.reviews to authenticated;
+drop policy if exists "reviews admin select" on public.reviews;
+create policy "reviews admin select" on public.reviews
+  for select to authenticated using ((select public.is_store_admin()));
+drop policy if exists "reviews admin update" on public.reviews;
+create policy "reviews admin update" on public.reviews
+  for update to authenticated
+  using ((select public.is_store_admin()))
+  with check ((select public.is_store_admin()));
 drop policy if exists "reviews admin delete" on public.reviews;
 create policy "reviews admin delete" on public.reviews
   for delete to authenticated using ((select public.is_store_admin()));
+
+create or replace function public.admin_set_review_status(p_review_id uuid,p_status text)
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  if not (select public.is_store_admin()) then
+    raise exception 'Admin access required.';
+  end if;
+  if p_status is null or p_status not in ('pending','approved','hidden') then
+    raise exception 'Invalid review status.';
+  end if;
+  update public.reviews set status = p_status where id = p_review_id;
+  if not found then
+    raise exception 'Review not found.';
+  end if;
+end;
+$$;
+revoke all on function public.admin_set_review_status(uuid,text) from public;
+grant execute on function public.admin_set_review_status(uuid,text) to authenticated;
+
+create or replace function public.admin_reply_to_review(p_review_id uuid,p_reply text)
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_reply text := pg_catalog.btrim(coalesce(p_reply,''));
+begin
+  if not (select public.is_store_admin()) then
+    raise exception 'Admin access required.';
+  end if;
+  if v_reply = '' or pg_catalog.char_length(v_reply) > 1000 then
+    raise exception 'Reply must contain 1 to 1000 characters.';
+  end if;
+  update public.reviews set admin_reply = v_reply where id = p_review_id;
+  if not found then
+    raise exception 'Review not found.';
+  end if;
+end;
+$$;
+revoke all on function public.admin_reply_to_review(uuid,text) from public;
+grant execute on function public.admin_reply_to_review(uuid,text) to authenticated;
 
 -- Homepage hero content is publicly readable and editable only by store admins.
 create table if not exists public.storefront_settings (
@@ -258,6 +312,8 @@ create table if not exists public.storefront_settings (
   note_two text not null,
   updated_at timestamptz not null default now()
 );
+alter table public.storefront_settings
+  add column if not exists review_approval_required boolean not null default false;
 alter table public.storefront_settings drop column if exists promo_code;
 alter table public.storefront_settings drop column if exists promo_percent;
 alter table public.storefront_settings enable row level security;
@@ -277,6 +333,39 @@ create policy "storefront settings admin update"
   on public.storefront_settings for update to authenticated
   using ((select public.is_store_admin()))
   with check ((select public.is_store_admin()));
+
+create or replace function public.enforce_review_moderation()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  if coalesce((select public.is_store_admin()),false) then
+    return new;
+  end if;
+  if tg_op = 'INSERT' then
+    new.status := case
+      when coalesce((
+        select settings.review_approval_required
+        from public.storefront_settings settings
+        where settings.id = true
+      ),false) then 'pending'
+      else 'approved'
+    end;
+    new.admin_reply := null;
+  elsif new.status is distinct from old.status
+     or new.admin_reply is distinct from old.admin_reply then
+    raise exception 'Only store admins can change review moderation or replies.';
+  end if;
+  return new;
+end;
+$$;
+revoke all on function public.enforce_review_moderation() from public;
+drop trigger if exists reviews_moderation_guard on public.reviews;
+create trigger reviews_moderation_guard
+  before insert or update on public.reviews
+  for each row execute function public.enforce_review_moderation();
 
 insert into public.storefront_settings (
   id, sale_tag, headline_first, headline_second, headline_highlight,

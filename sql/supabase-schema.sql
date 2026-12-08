@@ -240,8 +240,15 @@ create table if not exists public.reviews (
   user_name text,
   rating int not null check (rating between 1 and 5),
   comment text,
+  status text not null default 'approved',
+  admin_reply text,
   created_at timestamptz not null default now()
 );
+alter table public.reviews add column if not exists status text not null default 'approved';
+alter table public.reviews add column if not exists admin_reply text;
+alter table public.reviews drop constraint if exists reviews_status_check;
+alter table public.reviews add constraint reviews_status_check
+  check (status in ('pending','approved','hidden'));
 create unique index if not exists reviews_user_product_unique
   on public.reviews(user_id, product_id);
 
@@ -310,7 +317,7 @@ grant insert, update, delete on public.reviews to authenticated;
 
 drop policy if exists "reviews are public" on public.reviews;
 create policy "reviews are public" on public.reviews
-  for select to anon, authenticated using (true);
+  for select to anon, authenticated using (status = 'approved' or auth.uid() = user_id);
 drop policy if exists "users insert own reviews" on public.reviews;
 create policy "users insert own reviews" on public.reviews
   for insert to authenticated with check (auth.uid() = user_id);
