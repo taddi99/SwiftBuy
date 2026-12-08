@@ -976,7 +976,7 @@ function openProductDeleteConfirmation(id){
   document.getElementById('adminModalBody').innerHTML = `<p class="product-delete-confirm-copy">Delete ${adminHtml(product.name)}? This cannot be undone.</p>
     <div class="admin-modal-actions product-delete-confirm-actions">
       <button type="button" class="secondary-button" onclick="closeAdminModal()">Cancel</button>
-      <button type="button" class="danger-button product-confirm-delete-button" data-confirm-delete-product="${Number(product.id)}">Yes, Delete</button>
+      <button type="button" class="danger-button product-delete-confirm-button" data-confirm-delete-product="${Number(product.id)}">Yes, Delete</button>
     </div>`;
   document.getElementById('adminModal').classList.add('show');
 }
