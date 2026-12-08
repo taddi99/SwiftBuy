@@ -534,3 +534,39 @@ a{color:inherit;text-decoration:none}
   outline:1px solid #1A1512;
   box-shadow:none;
 }
+#productsView .table-scroll td{padding:15px 9px}
+#productsView .product-row-actions{align-items:center;gap:8px;white-space:nowrap}
+#productsView .product-row-action{
+  display:inline-flex;
+  width:78px;
+  height:32px;
+  min-height:32px;
+  flex:0 0 78px;
+  align-items:center;
+  justify-content:center;
+  padding:0 8px;
+  border-radius:10px;
+}
+#productsView .product-edit-button{border:1px solid #1A1512;background:#1A1512;color:#FFFFFF}
+#productsView .product-edit-button:hover{background:#2A231E}
+#productsView .product-delete-button,#productsView .product-confirm-delete-button{
+  border:1px solid #E8CFCB;
+  background:#FFFCF5;
+  color:#7A2E2A;
+}
+#productsView .product-delete-button:hover,#productsView .product-confirm-delete-button:hover{background:#F3E3E0}
+#productsView .product-status-pill{
+  display:inline-flex;
+  min-height:24px;
+  align-items:center;
+  padding:0 9px;
+  border:0;
+  border-radius:999px;
+  font-size:11px;
+  font-weight:600;
+}
+#productsView .product-status-published{background:#E9EFE6;color:#2E5339}
+#productsView .product-status-draft{background:#EAE6DF;color:#1A1512}
+.product-delete-confirm-copy{margin:0;color:#1A1512}
+.product-delete-confirm-actions{justify-content:flex-end}
+.product-delete-confirm-actions button{min-width:100px}

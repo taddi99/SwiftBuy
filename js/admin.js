@@ -329,8 +329,8 @@ function renderProducts(){
     <td><img class="admin-product-image" src="${adminHtml(product.image_url || '')}" alt="" loading="lazy"></td>
     <td>${adminHtml(product.name)}<small>${adminHtml((product.colors||[]).join(', '))}${product.sizes?.length ? ' · '+adminHtml(product.sizes.join(', ')) : ''}</small></td>
     <td>${adminHtml(product.category)}</td><td>${adminMoney(product.price)}</td><td>${Number(product.stock)}</td>
-    <td>${product.is_active ? 'Published' : 'Draft'}</td>
-    <td class="table-actions"><button class="secondary-button" data-edit-product="${Number(product.id)}">Edit</button><button class="danger-button" data-delete-product="${Number(product.id)}">Delete</button></td>
+    <td><span class="product-status-pill ${product.is_active ? 'product-status-published' : 'product-status-draft'}">${product.is_active ? 'Published' : 'Draft'}</span></td>
+    <td class="table-actions product-row-actions"><button class="secondary-button product-row-action product-edit-button" data-edit-product="${Number(product.id)}">Edit</button><button class="danger-button product-row-action product-delete-button" data-delete-product="${Number(product.id)}">Delete</button></td>
   </tr>`).join('') || `<tr><td colspan="7" class="table-empty">${productCategoryFilter !== 'all' ? 'No products in this category.' : 'No products available.'}</td></tr>`;
 }
 
@@ -579,7 +579,7 @@ function attachAdminHandlers(){
     const edit = event.target.closest('[data-edit-product]');
     const remove = event.target.closest('[data-delete-product]');
     if(edit) openProductForm(adminProducts.find(product => Number(product.id) === Number(edit.dataset.editProduct)));
-    if(remove) deleteAdminProduct(Number(remove.dataset.deleteProduct));
+    if(remove) openProductDeleteConfirmation(Number(remove.dataset.deleteProduct));
   });
   document.addEventListener('click',event => {
     const orderDetail = event.target.closest('[data-order-detail]');
@@ -604,6 +604,7 @@ function attachAdminHandlers(){
     const reviewReplyToggle = event.target.closest('[data-review-reply-toggle]');
     const reviewReplyCancel = event.target.closest('[data-review-reply-cancel]');
     const reviewStatus = event.target.closest('[data-review-status]');
+    const confirmProductDelete = event.target.closest('[data-confirm-delete-product]');
     if(orderDetail) renderOrderDetail(Number(orderDetail.dataset.orderDetail));
     if(invoice) openOrderInvoice(Number(invoice.dataset.openOrder || invoice.dataset.viewOrderInvoice));
     if(printInvoice) openOrderPrint(Number(printInvoice.dataset.printOrderInvoice));
@@ -630,6 +631,7 @@ function attachAdminHandlers(){
       renderReviews();
     }
     if(reviewStatus) updateAdminReviewStatus(reviewStatus.dataset.reviewId,reviewStatus.dataset.reviewStatus,reviewStatus);
+    if(confirmProductDelete) deleteAdminProduct(Number(confirmProductDelete.dataset.confirmDeleteProduct));
     if(orderFilter) selectOrdersByStatus(orderFilter.dataset.orderFilter);
     if(paymentFilter){
       paymentStatusFilter = paymentFilter.dataset.paymentFilter;
@@ -964,15 +966,32 @@ async function saveAdminProduct(event){
   }finally{ button.disabled = false; }
 }
 
+function openProductDeleteConfirmation(id){
+  const product = adminProducts.find(item => Number(item.id) === Number(id));
+  if(!product){
+    showAdminToast('Could not find that product. Refresh the products list and try again.','error');
+    return;
+  }
+  document.getElementById('adminModalTitle').textContent = 'Confirm product deletion';
+  document.getElementById('adminModalBody').innerHTML = `<p class="product-delete-confirm-copy">Delete ${adminHtml(product.name)}? This cannot be undone.</p>
+    <div class="admin-modal-actions product-delete-confirm-actions">
+      <button type="button" class="secondary-button" onclick="closeAdminModal()">Cancel</button>
+      <button type="button" class="danger-button product-confirm-delete-button" data-confirm-delete-product="${Number(product.id)}">Yes, Delete</button>
+    </div>`;
+  document.getElementById('adminModal').classList.add('show');
+}
+
 async function deleteAdminProduct(id){
-  if(!confirm('Delete this product?')) return;
+  closeAdminModal();
   try{
     await dbDeleteProduct(id);
     await loadAdminData();
     if(adminStatus) adminStatus.textContent = 'Product deleted.';
+    showAdminToast('Product deleted.');
   }catch(error){
     console.error('Could not delete product:',error);
     if(adminStatus) adminStatus.textContent = 'Could not delete product: ' + error.message;
+    showAdminToast('Could not delete product: ' + error.message,'error');
   }
 }
 async function deleteAdminOrder(id){
