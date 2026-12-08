@@ -256,11 +256,7 @@ async function dbAdminGetPayments(){
 }
 async function dbAdminGetReviews(){
   if(!isStoreAdmin) throw new Error('Admin access required.');
-  const { data, error } = await supabaseClient.from('reviews')
-    .select('id,product_id,user_id,user_name,rating,comment,status,admin_reply,created_at')
-    .order('created_at',{ascending:false});
-  if(error) throw error;
-  return data || [];
+  return dbSelectAll('reviews','id,product_id,user_id,user_name,rating,comment,status,admin_reply,created_at','created_at');
 }
 async function dbAdminSetReviewStatus(id,status){
   if(!isStoreAdmin) throw new Error('Admin access required.');
