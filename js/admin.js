@@ -220,11 +220,6 @@ function exportAdminOrders(){
     showAdminToast('There are no orders to download.','error');
     return;
   }
-  const csvCell = value => {
-    let text = String(value ?? '');
-    if(/^[\t\r ]*[=+\-@]/.test(text)) text = "'" + text;
-    return `"${text.replace(/"/g,'""')}"`;
-  };
   const rows = [
     ['Order','Customer','Email','Phone','Items','Total','Status','Date'],
     ...orders.map(order => {
@@ -244,16 +239,51 @@ function exportAdminOrders(){
       ];
     })
   ];
+  downloadAdminCsv(`swiftbuy-orders-${new Date().toISOString().slice(0,10)}.csv`,rows,'order');
+}
+
+function exportAdminProducts(){
+  if(!adminProducts.length){
+    showAdminToast('There are no products to download.','error');
+    return;
+  }
+  const rows = [
+    ['Product ID','Name','Description','Category','Price','Old Price','Stock','Colours','Sizes','Status','Image URL','Date Added'],
+    ...adminProducts.map(product => [
+      product.id,
+      product.name,
+      product.description,
+      product.category,
+      Number(product.price || 0).toFixed(2),
+      product.old_price == null ? '' : Number(product.old_price).toFixed(2),
+      Number(product.stock || 0),
+      (product.colors || []).join(', '),
+      (product.sizes || []).join(', '),
+      product.is_active ? 'Published' : 'Draft',
+      product.image_url,
+      product.created_at
+    ])
+  ];
+  downloadAdminCsv(`swiftbuy-products-${new Date().toISOString().slice(0,10)}.csv`,rows,'product');
+}
+
+function downloadAdminCsv(filename,rows,itemLabel){
+  const csvCell = value => {
+    let text = String(value ?? '');
+    if(/^[\t\r ]*[=+\-@]/.test(text)) text = "'" + text;
+    return `"${text.replace(/"/g,'""')}"`;
+  };
   const csv = '\uFEFF' + rows.map(row => row.map(csvCell).join(',')).join('\r\n');
   const url = URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));
   const link = document.createElement('a');
   link.href = url;
-  link.download = `swiftbuy-orders-${new Date().toISOString().slice(0,10)}.csv`;
+  link.download = filename;
   document.body.appendChild(link);
   link.click();
   link.remove();
   setTimeout(() => URL.revokeObjectURL(url),0);
-  showAdminToast(`Downloaded ${orders.length} order${orders.length === 1 ? '' : 's'} for Excel.`);
+  const count = rows.length - 1;
+  showAdminToast(`Downloaded ${count} ${itemLabel}${count === 1 ? '' : 's'} for Excel.`);
 }
 
 function renderOrders(){
@@ -514,6 +544,7 @@ function attachAdminHandlers(){
   document.querySelectorAll('.admin-tab').forEach(button => button.addEventListener('click',() => selectAdminTab(button.dataset.tab)));
   document.getElementById('customerSearch').addEventListener('input',renderCustomers);
   document.getElementById('downloadOrdersExcel').addEventListener('click',exportAdminOrders);
+  document.getElementById('downloadProductsExcel').addEventListener('click',exportAdminProducts);
   document.getElementById('reviewSearch').addEventListener('input',renderReviews);
   document.getElementById('reviewSort').addEventListener('change',renderReviews);
   document.getElementById('reviewApprovalRequired').addEventListener('change',saveReviewApprovalSetting);

@@ -63,6 +63,8 @@ Set `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` in the
 
 Checkout requires an authenticated customer. Logged-in users get their cart/wishlist saved across devices.
 
+Admins can download the currently filtered orders and the full product catalogue as Excel-compatible CSV files from their respective dashboard tabs.
+
 ## RLS notes
 - Products: public read (active only); admin CRUD is gated by `profiles.role = 'admin'`.
 - Profiles: customers can read/update their own profile; admins can read and edit customer details. A database trigger prevents role escalation through the public client.

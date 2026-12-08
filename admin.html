@@ -70,7 +70,7 @@
 
     <section class="admin-view" id="productsView">
       <div class="admin-panel">
-        <div class="admin-panel-heading"><h2>Products</h2><div class="admin-category-filter" id="productCategoryFilter" aria-label="Filter products by category"></div><button class="checkout-button" onclick="openProductForm()">Add new product</button></div>
+        <div class="admin-panel-heading"><h2>Products</h2><div class="admin-category-filter" id="productCategoryFilter" aria-label="Filter products by category"></div><button class="checkout-button" id="downloadProductsExcel" type="button">Download Excel</button><button class="checkout-button" onclick="openProductForm()">Add new product</button></div>
         <div class="table-scroll"><table><thead><tr><th>Image</th><th>Name</th><th>Category</th><th>Price</th><th>Stock</th><th>Status</th><th></th></tr></thead><tbody id="productRows"></tbody></table></div>
       </div>
       <section class="admin-panel admin-product-editor" id="productEditor" hidden>

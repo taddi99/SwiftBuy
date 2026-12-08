@@ -428,3 +428,109 @@ a{color:inherit;text-decoration:none}
   .header-user{max-width:54px}
   .header-logout{padding:0 6px}
 }
+
+.admin-page{background:#FFF8EC;color:#1A1512}
+.admin-page .admin-header{background:#FFFCF5;border-color:#E8DDC7}
+.admin-page .logo-mark{background:#1A1512;color:#FFFFFF}
+.admin-page .admin-main h1,.admin-page .admin-main h2,.admin-page .admin-main h3{color:#1A1512}
+.admin-page .admin-subtitle,.admin-page .admin-help,.admin-page .admin-status,.admin-page .admin-stat span,
+.admin-page .table-scroll th,.admin-page .table-scroll td small,.admin-page .table-empty,.admin-page .muted,
+.admin-page .admin-stat-note,.admin-page .product-admin-form .form-message,
+.admin-page .order-detail-grid p>b,.admin-page .review-user-cell small{color:#7A736C}
+.admin-page .admin-stat,.admin-page .admin-panel,.admin-page .admin-tabs,.admin-page .admin-bulk-bar,
+.admin-page .admin-view#storefrontView .admin-panel,.admin-page .modal-box{
+  border:1px solid #E8DDC7;
+  border-radius:12px;
+  background:#FFFCF5;
+  box-shadow:none;
+}
+.admin-page .admin-panel{color:#1A1512}
+.admin-page .admin-view#storefrontView .admin-panel{color:#1A1512}
+.admin-page .admin-view#storefrontView .admin-panel h2{color:#1A1512}
+.admin-page .admin-view#storefrontView .admin-help{color:#7A736C}
+.admin-page .admin-bulk-bar>span,.admin-page .customer-edit-form label{color:#7A736C}
+.admin-page .admin-view#storefrontView .product-admin-form label,
+.admin-page .product-admin-form label,
+.admin-page .review-reply-form label{color:#1A1512}
+.admin-page .admin-view#storefrontView .product-admin-form input,
+.admin-page .admin-view#storefrontView .product-admin-form textarea{border-color:#E8DDC7;background:#FFFCF5;color:#1A1512}
+.admin-page #storefrontMessage{color:#7A736C}
+.admin-page .admin-tabs{border-color:#E8DDC7}
+.admin-page .admin-tab{border-bottom:2px solid transparent;color:#1A1512}
+.admin-page .admin-tab.active{border-bottom-color:#B9975B;background:transparent;color:#1A1512}
+.admin-page .admin-filter-button{border:1px solid #1A1512;border-radius:10px;background:#FFFCF5;color:#1A1512}
+.admin-page .admin-filter-button.active{border-color:#1A1512;background:#1A1512;color:#FFFFFF}
+.admin-page .admin-bulk-bar{border-color:#E8DDC7;background:#FFFCF5}
+.admin-page .admin-stat-action:hover,.admin-page .admin-stat-action:focus-visible{border-color:#1A1512;outline:none}
+.admin-page .admin-stat-action:focus-visible{outline:1px solid #1A1512;outline-offset:1px}
+.admin-page .checkout-button,#storefrontForm .checkout-button{
+  border-radius:10px;
+  background:#1A1512;
+  color:#FFFFFF;
+}
+.admin-page .checkout-button:hover,.admin-page .checkout-button:focus-visible,
+.admin-page #storefrontForm .checkout-button:hover{background:#2A231E;color:#FFFFFF}
+.admin-page .secondary-button,.admin-page .danger-button{
+  border:1px solid #1A1512;
+  border-radius:10px;
+  background:#FFFCF5;
+  color:#1A1512;
+}
+.admin-page .secondary-button:hover,.admin-page .danger-button:hover{background:#EAE6DF}
+.admin-page .admin-panel-heading>input,.admin-page .admin-filters input,
+.admin-page .admin-filters select,.admin-page .status-select,
+.admin-page .product-admin-form input:not([type="checkbox"]),
+.admin-page .product-admin-form select,.admin-page .product-admin-form textarea,
+.admin-page .customer-edit-form input,.admin-page .review-reply-form textarea{
+  border:1px solid #E8DDC7;
+  background:#FFFCF5;
+  color:#1A1512;
+}
+.admin-page input::placeholder{color:#7A736C}
+.admin-page input:focus,.admin-page select:focus,.admin-page textarea:focus{
+  border-color:#1A1512;
+  outline:1px solid #1A1512;
+  box-shadow:none;
+}
+.admin-page .product-admin-form .check-row input,.admin-page .review-approval-setting input{accent-color:#1A1512}
+.admin-page .discount-preview,.admin-page .order-detail-grid p,.admin-page .review-reply-row td{
+  border-color:#E8DDC7;
+  background:#FFFCF5;
+  color:#1A1512;
+}
+.admin-page .table-scroll th,.admin-page .table-scroll td{border-bottom-color:#E8DDC7}
+.admin-page .admin-detail{border-color:#E8DDC7}
+.admin-page .table-link,.admin-page a{color:#1A1512;text-decoration:underline}
+.admin-page a.logo,.admin-page a.checkout-button,.admin-page a.secondary-button,.admin-page a.admin-modal-action{ text-decoration:none}
+.admin-page .customer-row:hover{background:#EAE6DF}
+.admin-page .admin-product-image,.admin-page .review-product-cell img{background:#EAE6DF}
+.admin-page .payment-status-badge,.admin-page .review-status{
+  border:0;
+  border-radius:999px;
+  background:#EAE6DF;
+  color:#1A1512;
+  font-size:11px;
+  font-weight:600;
+}
+.admin-page .payment-status-paid{background:#E9EFE6;color:#2E5339}
+.admin-page .payment-status-pending,.admin-page .review-status-pending{background:#F3EAD8;color:#8A6D2B}
+.admin-page .payment-status-failed{background:#F3E3E0;color:#7A2E2A}
+.admin-page .review-status-approved,.admin-page .review-status-hidden{background:#EAE6DF;color:#1A1512}
+.admin-page .review-stars{color:#B9975B}
+.admin-page .review-stars-empty{color:#7A736C}
+.admin-page .review-read-more{color:#1A1512}
+.admin-page .review-reply{color:#1A1512}
+.admin-page .admin-toast,.admin-page .admin-toast.error{
+  border-color:#E8DDC7;
+  border-radius:12px;
+  background:#1A1512;
+  color:#FFFFFF;
+  box-shadow:none;
+}
+.admin-page .admin-product-filter{border-color:#E8DDC7;background:#FFFCF5;color:#1A1512}
+.admin-page .admin-view#storefrontView .product-admin-form input:focus,
+.admin-page .admin-view#storefrontView .product-admin-form textarea:focus{
+  border-color:#1A1512;
+  outline:1px solid #1A1512;
+  box-shadow:none;
+}
