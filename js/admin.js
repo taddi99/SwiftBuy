@@ -186,11 +186,11 @@ function orderCustomer(order){
   return adminCustomers.find(customer => customer.id === order.user_id);
 }
 
-function renderOrders(){
+function filteredAdminOrders(){
   const query = document.getElementById('orderSearch').value.trim().toLowerCase();
   const from = document.getElementById('orderFrom').value;
   const to = document.getElementById('orderTo').value;
-  const orders = adminOrders.filter(order => {
+  return adminOrders.filter(order => {
     const customer = orderCustomer(order);
     const items = itemsForOrder(order.id);
     const haystack = [order.order_number,order.customer_name,order.phone,customer?.email,...items.map(item => item.product_name)]
@@ -200,6 +200,52 @@ function renderOrders(){
     const statusMatches = orderStatusFilter === 'all' || status === orderStatusFilter;
     return statusMatches && (!query || haystack.includes(query)) && (!from || date >= from) && (!to || date <= to);
   });
+}
+
+function exportAdminOrders(){
+  const orders = filteredAdminOrders();
+  if(!orders.length){
+    showAdminToast('There are no orders to download.','error');
+    return;
+  }
+  const csvCell = value => {
+    let text = String(value ?? '');
+    if(/^[\t\r ]*[=+\-@]/.test(text)) text = "'" + text;
+    return `"${text.replace(/"/g,'""')}"`;
+  };
+  const rows = [
+    ['Order','Customer','Email','Phone','Items','Total','Status','Date'],
+    ...orders.map(order => {
+      const customer = orderCustomer(order);
+      const items = itemsForOrder(order.id)
+        .map(item => `${item.product_name} x ${Number(item.qty)}`)
+        .join('; ');
+      return [
+        order.order_number,
+        order.customer_name,
+        customer?.email,
+        order.phone,
+        items,
+        Number(order.total || 0).toFixed(2),
+        orderStatusLabel(order.status),
+        String(order.created_at || '').slice(0,10)
+      ];
+    })
+  ];
+  const csv = '\uFEFF' + rows.map(row => row.map(csvCell).join(',')).join('\r\n');
+  const url = URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = `swiftbuy-orders-${new Date().toISOString().slice(0,10)}.csv`;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url),0);
+  showAdminToast(`Downloaded ${orders.length} order${orders.length === 1 ? '' : 's'} for Excel.`);
+}
+
+function renderOrders(){
+  const orders = filteredAdminOrders();
   document.getElementById('orderRows').innerHTML = orders.map(order => {
     const items = itemsForOrder(order.id);
     const selectedStatus = normalizedOrderStatus(order.status);
@@ -398,6 +444,7 @@ function updateProductDiscountPreview(){
 function attachAdminHandlers(){
   document.querySelectorAll('.admin-tab').forEach(button => button.addEventListener('click',() => selectAdminTab(button.dataset.tab)));
   document.getElementById('customerSearch').addEventListener('input',renderCustomers);
+  document.getElementById('downloadOrdersExcel').addEventListener('click',exportAdminOrders);
   ['orderSearch','orderFrom','orderTo'].forEach(id => document.getElementById(id).addEventListener('input',() => {
     selectedOrderIds.clear();
     renderOrders();
