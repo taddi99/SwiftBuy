@@ -39,22 +39,30 @@ async function dbGetProducts(){
 async function dbGetReviewSummaries(productIds){
   if(!productIds.length) return [];
   const { data, error } = await supabaseClient.from('reviews')
-    .select('product_id,rating').in('product_id',productIds.map(String));
+    .select('product_id,rating').eq('status','approved').in('product_id',productIds.map(String));
   if(error) throw error;
   return data || [];
 }
 async function dbGetProductReviews(productId){
   const { data, error } = await supabaseClient.from('reviews')
-    .select('id,product_id,user_id,user_name,rating,comment,created_at')
-    .eq('product_id',String(productId)).order('created_at',{ascending:false});
+    .select('id,product_id,user_id,user_name,rating,comment,status,admin_reply,created_at')
+    .eq('product_id',String(productId)).eq('status','approved').order('created_at',{ascending:false});
   if(error) throw error;
   return data || [];
+}
+async function dbGetOwnProductReview(productId){
+  if(!supabaseUser) return null;
+  const { data, error } = await supabaseClient.from('reviews')
+    .select('id,product_id,user_id,user_name,rating,comment,status,admin_reply,created_at')
+    .eq('product_id',String(productId)).eq('user_id',supabaseUser.id).maybeSingle();
+  if(error) throw error;
+  return data;
 }
 async function dbCreateReview({productId,userName,rating,comment}){
   if(!supabaseUser) throw new Error('Sign in before writing a review.');
   const { data, error } = await supabaseClient.from('reviews').insert({
     product_id:String(productId),user_id:supabaseUser.id,user_name:userName,rating,comment
-  }).select('id,product_id,user_id,user_name,rating,comment,created_at').single();
+  }).select('id,product_id,user_id,user_name,rating,comment,status,admin_reply,created_at').single();
   if(error) throw error;
   return data;
 }
@@ -249,15 +257,37 @@ async function dbAdminGetPayments(){
 async function dbAdminGetReviews(){
   if(!isStoreAdmin) throw new Error('Admin access required.');
   const { data, error } = await supabaseClient.from('reviews')
-    .select('id,product_id,user_id,user_name,rating,comment,created_at')
+    .select('id,product_id,user_id,user_name,rating,comment,status,admin_reply,created_at')
     .order('created_at',{ascending:false});
   if(error) throw error;
   return data || [];
+}
+async function dbAdminSetReviewStatus(id,status){
+  if(!isStoreAdmin) throw new Error('Admin access required.');
+  const { error } = await supabaseClient.rpc('admin_set_review_status',{
+    p_review_id:id,p_status:status
+  });
+  if(error) throw error;
+}
+async function dbAdminReplyToReview(id,reply){
+  if(!isStoreAdmin) throw new Error('Admin access required.');
+  const { error } = await supabaseClient.rpc('admin_reply_to_review',{
+    p_review_id:id,p_reply:reply
+  });
+  if(error) throw error;
 }
 async function dbAdminDeleteReview(id){
   if(!isStoreAdmin) throw new Error('Admin access required.');
   const { error } = await supabaseClient.from('reviews').delete().eq('id',id);
   if(error) throw error;
+}
+async function dbAdminSaveReviewApproval(required){
+  if(!isStoreAdmin) throw new Error('Admin access required.');
+  const { data, error } = await supabaseClient.from('storefront_settings')
+    .update({review_approval_required:Boolean(required),updated_at:new Date().toISOString()})
+    .eq('id',true).select('review_approval_required').single();
+  if(error) throw error;
+  return data.review_approval_required;
 }
 async function dbAdminSetOrderStatus(id, status){
   if(!isStoreAdmin) throw new Error('Admin access required.');

@@ -269,6 +269,10 @@ function renderProductReviews(){
     writeArea = '<p class="muted">Checking your review status…</p>';
   }else if(productReviewState === 'error'){
     writeArea = '';
+  }else if(ownReview && ownReview.status === 'pending' && editingProductReviewId !== ownReview.id){
+    writeArea = '<p class="review-existing">Your review is awaiting approval.</p>';
+  }else if(ownReview && ownReview.status === 'hidden' && editingProductReviewId !== ownReview.id){
+    writeArea = '<p class="review-existing">Your review is hidden from the store.</p>';
   }else if(ownReview && editingProductReviewId !== ownReview.id){
     writeArea = `<p class="review-existing">You already reviewed this product.</p>`;
   }else{
@@ -291,14 +295,15 @@ function renderProductReviews(){
     ? '<p class="muted">Loading reviews…</p>'
     : productReviewState === 'error'
     ? `<p class="review-error">${escapeHtml(productReviewError)}</p><button class="secondary-button" type="button" onclick="loadProductReviews(${Number(currentProduct.id)})">Try again</button>`
-    : productReviewRows.length
-    ? `<div class="review-list">${productReviewRows.map(review => {
+    : productReviewRows.some(review => review.status === 'approved')
+    ? `<div class="review-list">${productReviewRows.filter(review => review.status === 'approved').map(review => {
       const isOwner = Boolean(supabaseUser && review.user_id === supabaseUser.id);
       const canDelete = isOwner || isStoreAdmin;
       return `<article class="review-item">
         <div class="review-item-heading"><strong>${escapeHtml(review.user_name || 'SwiftBuy customer')}</strong><span>${reviewStars(review.rating)}</span></div>
         <time datetime="${escapeHtml(review.created_at)}">${escapeHtml(new Date(review.created_at).toLocaleDateString())}</time>
         ${review.comment ? `<p>${escapeHtml(review.comment)}</p>` : ''}
+        ${review.admin_reply ? `<p class="review-reply"><strong>SwiftBuy replied:</strong> ${escapeHtml(review.admin_reply)}</p>` : ''}
         ${isOwner || canDelete ? `<div class="review-item-actions">${isOwner ? `<button class="secondary-button" type="button" onclick="editProductReview('${escapeHtml(review.id)}')">Edit</button>` : ''}${canDelete ? `<button class="danger-button" type="button" onclick="deleteProductReview('${escapeHtml(review.id)}')">Delete</button>` : ''}</div>` : ''}
       </article>`;
     }).join('')}</div>`
@@ -318,8 +323,12 @@ async function loadProductReviews(productId){
   productReviewError = '';
   renderProductReviews();
   try{
-    productReviewRows = useSupabase ? await dbGetProductReviews(productId) : [];
-    setProductReviewSummary(productId,productReviewRows);
+    const approvedReviews = useSupabase ? await dbGetProductReviews(productId) : [];
+    const ownReview = useSupabase ? await dbGetOwnProductReview(productId) : null;
+    productReviewRows = ownReview && !approvedReviews.some(review => review.id === ownReview.id)
+      ? [...approvedReviews,ownReview].sort((a,b) => new Date(b.created_at) - new Date(a.created_at))
+      : approvedReviews;
+    setProductReviewSummary(productId,approvedReviews);
     productReviewState = 'ready';
   }catch(error){
     console.error('Could not load product reviews:',error);
@@ -389,8 +398,10 @@ async function submitProductReview(event){
     }else{
       const profile = await dbGetProfile();
       const userName = profile?.full_name?.trim() || supabaseUser.user_metadata?.full_name?.trim() || supabaseUser.email;
-      await dbCreateReview({productId,userName,rating:productReviewRating,comment});
-      productReviewNotice = 'Thank you! Your review was posted.';
+      const createdReview = await dbCreateReview({productId,userName,rating:productReviewRating,comment});
+      productReviewNotice = createdReview.status === 'pending'
+        ? 'Thank you! Your review is awaiting approval.'
+        : 'Thank you! Your review was posted.';
     }
     productReviewRating = 0;
     await loadProductReviews(productId);

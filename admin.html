@@ -22,7 +22,7 @@
     <section class="admin-stats" aria-label="Store overview">
       <article class="admin-stat"><span>Total customers</span><strong id="statCustomers">—</strong></article>
       <button class="admin-stat admin-stat-action" type="button" data-stat-action="orders"><span>Total orders</span><strong id="statOrders">—</strong></button>
-      <button class="admin-stat admin-stat-action" type="button" data-stat-action="revenue"><span>Total revenue</span><strong id="statRevenue">—</strong></button>
+      <button class="admin-stat admin-stat-action" type="button" data-stat-action="revenue"><span>Total revenue</span><strong id="statRevenue">—</strong><small class="admin-stat-note" id="statRevenueNote"></small></button>
       <article class="admin-stat"><span>Total products</span><strong id="statProducts">—</strong></article>
       <button class="admin-stat admin-stat-action" type="button" data-stat-action="pending"><span>Pending orders</span><strong id="statPending">—</strong></button>
     </section>
@@ -93,9 +93,36 @@
     </section>
 
     <section class="admin-view" id="reviewsView">
+      <section class="admin-stats admin-review-stats" aria-label="Review overview">
+        <article class="admin-stat"><span>Total reviews</span><strong id="statReviews">—</strong></article>
+        <article class="admin-stat"><span>Average rating</span><strong id="statReviewAverage">—</strong></article>
+        <button class="admin-stat admin-stat-action" type="button" id="pendingReviewsSummary"><span>Pending approval</span><strong id="statPendingReviews">—</strong></button>
+      </section>
       <div class="admin-panel">
-        <div class="admin-panel-heading"><h2>Product reviews</h2></div>
-        <div class="table-scroll"><table><thead><tr><th>Product</th><th>Reviewer</th><th>Rating</th><th>Review</th><th>Date</th><th></th></tr></thead><tbody id="reviewRows"></tbody></table></div>
+        <div class="admin-panel-heading">
+          <h2>Product reviews</h2>
+          <label class="review-approval-setting"><input id="reviewApprovalRequired" type="checkbox" disabled> Require approval before review shows on store</label>
+        </div>
+        <div class="admin-review-toolbar">
+          <div class="admin-filter-buttons" id="reviewFilters" aria-label="Filter reviews">
+            <button type="button" class="admin-filter-button active" data-review-filter="all">All</button>
+            <button type="button" class="admin-filter-button" data-review-filter="5">5 Stars</button>
+            <button type="button" class="admin-filter-button" data-review-filter="4">4 Stars</button>
+            <button type="button" class="admin-filter-button" data-review-filter="3">3 Stars</button>
+            <button type="button" class="admin-filter-button" data-review-filter="low">1-2 Stars</button>
+            <button type="button" class="admin-filter-button" data-review-filter="pending">Pending Approval</button>
+          </div>
+          <div class="admin-filters">
+            <input id="reviewSearch" type="search" placeholder="Search product, reviewer or review" aria-label="Search reviews">
+            <select id="reviewSort" aria-label="Sort reviews">
+              <option value="newest">Newest First</option>
+              <option value="oldest">Oldest First</option>
+              <option value="highest">Highest Rating</option>
+              <option value="lowest">Lowest Rating</option>
+            </select>
+          </div>
+        </div>
+        <div class="table-scroll"><table><thead><tr><th>Product</th><th>Reviewer</th><th>Rating</th><th>Review</th><th>Status</th><th>Date</th><th>Actions</th></tr></thead><tbody id="reviewRows"></tbody></table></div>
       </div>
     </section>
 
