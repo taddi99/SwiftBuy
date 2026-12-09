@@ -129,7 +129,15 @@
     </div>
   </div>
 
+  <div class="customer-invoice-overlay" id="customerInvoiceModal" hidden aria-hidden="true">
+    <section class="customer-invoice-dialog" role="dialog" aria-modal="true" aria-labelledby="customerInvoiceDialogTitle">
+      <button class="customer-invoice-close" type="button" aria-label="Close invoice" data-close-customer-invoice>×</button>
+      <div id="customerInvoiceContent" aria-live="polite"></div>
+    </section>
+  </div>
+
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js" crossorigin="anonymous"></script>
   <script src="js/products.js"></script>
   <script src="js/supabase-config.js"></script>
   <script src="js/supabase.js"></script>

@@ -271,6 +271,34 @@ async function dbGetOrderStatusHistory(orderId){
   return data || [];
 }
 
+async function dbGetMyOrderInvoiceByNumber(orderNumber){
+  if(!supabaseUser) throw new Error('Sign in to view your order.');
+  const userId = supabaseUser.id;
+  const { data:order, error:orderError } = await supabaseClient.from('orders')
+    .select('id,user_id,order_number,invoice_number,customer_name,email,phone,address,city,payment_method,subtotal,discount,shipping,total,credit_due,status,created_at')
+    .eq('order_number',orderNumber).eq('user_id',userId).maybeSingle();
+  if(orderError) throw orderError;
+  if(!order || String(order.user_id) !== String(userId)) throw new Error('Order not found.');
+  const [{data:items,error:itemError},{data:payments,error:paymentError},
+    {data:history,error:historyError},{data:settings,error:settingsError}] = await Promise.all([
+    supabaseClient.from('order_items').select('product_name,unit_price,qty').eq('order_id',order.id).order('id'),
+    supabaseClient.from('payments').select('payment_method,amount,status,reference,created_at').eq('order_id',order.id).order('id'),
+    supabaseClient.from('order_status_history').select('status,changed_at').eq('order_id',order.id).order('id'),
+    supabaseClient.from('storefront_settings').select('admin_whatsapp_number').eq('id',true).maybeSingle()
+  ]);
+  if(itemError) throw itemError;
+  if(paymentError) throw paymentError;
+  if(historyError) throw historyError;
+  if(settingsError) throw settingsError;
+  return {
+    ...order,
+    items:items||[],
+    payments:payments||[],
+    status_history:history||[],
+    admin_whatsapp_number:settings?.admin_whatsapp_number || window.SWIFTBUY_CONFIG?.whatsapp || ''
+  };
+}
+
 async function dbSelectAll(table, columns='*', orderBy='created_at'){
   const rows = [];
   const pageSize = 1000;

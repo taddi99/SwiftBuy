@@ -13,6 +13,13 @@ let customerOrdersError = '';
 let customerOrderStatusFilter = 'all';
 let accountProfileSnapshot = null;
 let activeQuickViewOrderId = null;
+let selectedOrder = null;
+let showInvoiceModal = false;
+let customerInvoiceLoading = false;
+let customerInvoiceError = '';
+let customerInvoiceActionMode = '';
+let customerInvoiceRequestId = 0;
+let customerInvoiceReturnFocus = null;
 let storefrontSettings = {...DEFAULT_STOREFRONT_SETTINGS};
 let reviewSummaries = new Map();
 let reviewSummariesReady = true;
@@ -581,7 +588,6 @@ function renderCustomerOrders(){
     const firstImageItem = items.find(item => item.product_image_url);
     const firstImage = firstImageItem?.product_image_url;
     const normalizedStatus = String(order.status || 'pending').toLowerCase().replace(/[^a-z0-9-]/g,'');
-    const invoiceUrl = window.buildOrderInvoiceUrl(order);
     return `<article class="my-order-card" data-my-order-card="${escapeHtml(order.id)}" aria-label="Tap to quick view order ${escapeHtml(order.order_number)}">
       ${firstImage ? `<img class="my-order-image" src="${escapeHtml(firstImage)}" alt="${escapeHtml(firstImageItem.product_name || 'Order item')}" loading="lazy">` : '<div class="my-order-image my-order-image-empty" aria-hidden="true">SB</div>'}
       <div class="my-order-details">
@@ -589,7 +595,7 @@ function renderCustomerOrders(){
         <p class="my-order-meta">${customerOrderDate(order.created_at)} · ${itemCount} ${itemCount === 1 ? 'item' : 'items'}</p>
         <p class="my-order-items">${itemSummary || 'No item details available'}</p>
         <p class="my-order-meta">Payment: ${escapeHtml(order.payment_method || '—')}</p>
-        <div class="my-order-bottom"><strong>${money(order.total)}</strong><div class="my-order-actions"><a class="secondary-button" href="${escapeHtml(invoiceUrl)}#invoice" target="_blank" rel="noopener noreferrer">View Invoice</a><a class="checkout-button" href="${escapeHtml(invoiceUrl)}#order-details" target="_blank" rel="noopener noreferrer">View Order</a></div></div>
+        <div class="my-order-bottom"><strong>${money(order.total)}</strong><div class="my-order-actions"><button class="secondary-button" type="button" data-my-order-invoice="${escapeHtml(order.order_number)}">View Invoice</button><button class="checkout-button" type="button" data-my-order-view="${escapeHtml(order.id)}">View Order</button></div></div>
       </div>
     </article>`;
   }).join('');
@@ -602,7 +608,6 @@ function renderCustomerQuickView(){
   const list = document.getElementById('myOrdersList');
   const order = customerOrders.find(row => String(row.id) === String(activeQuickViewOrderId));
   if(!panel || !toolbar || !message || !list || !order) return false;
-  const invoiceUrl = window.buildOrderInvoiceUrl(order);
   const status = String(order.status || 'pending');
   const normalizedStatus = status.toLowerCase().replace(/[^a-z0-9-]/g,'');
   const itemRows = (order.items || []).map(item => {
@@ -625,7 +630,7 @@ function renderCustomerQuickView(){
     <ul class="customer-order-quick-items">${itemRows || '<li class="my-order-meta">No item details available.</li>'}</ul>
     <div class="customer-order-quick-info"><p><b>Payment</b><span>${escapeHtml(order.payment_method || '—')}</span></p><p><b>Delivery address</b><span>${escapeHtml([order.address,order.city].filter(Boolean).join(', ') || '—')}</span></p><p><b>Phone</b><span>${escapeHtml(order.phone || '—')}</span></p></div>
     <div class="customer-order-quick-total"><span>Total</span><strong>${money(order.total)}</strong></div>
-    <div class="customer-order-quick-actions"><a class="secondary-button" href="${escapeHtml(invoiceUrl)}#invoice" target="_blank" rel="noopener noreferrer">View Invoice</a><a class="checkout-button" href="${escapeHtml(invoiceUrl)}#order-details" target="_blank" rel="noopener noreferrer">View Order</a></div>`;
+    <div class="customer-order-quick-actions"><button class="secondary-button" type="button" data-my-order-invoice="${escapeHtml(order.order_number)}">View Invoice</button></div>`;
   return true;
 }
 
