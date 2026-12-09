@@ -526,18 +526,17 @@ function renderCustomerOrders(){
   const query = (document.getElementById('myOrdersSearch')?.value || '').trim().toLowerCase();
   const orders = customerOrders.filter(order => {
     const status = String(order.status || 'pending').toLowerCase();
-    const normalizedStatus = status === 'processing' || status === 'paid' ? 'confirmed' : status;
     const haystack = [order.order_number,...(order.items||[]).map(item => item.product_name)].join(' ').toLowerCase();
     const statusMatches = customerOrderStatusFilter === 'all' ||
-      (customerOrderStatusFilter === 'pending' ? ['pending','confirmed','processing','paid','shipped'].includes(status) : status === customerOrderStatusFilter);
+      (customerOrderStatusFilter === 'pending' ? status === 'pending' : status === customerOrderStatusFilter);
     return statusMatches && (!query || haystack.includes(query));
   });
   message.textContent = customerOrders.length
     ? `${orders.length} of ${customerOrders.length} orders`
     : '';
   if(!customerOrders.length){
-    message.textContent = 'You have no orders yet.';
-    list.innerHTML = '<div class="my-orders-empty"><button class="checkout-button" type="button" onclick="closeModal();document.getElementById(\\'shop\\').scrollIntoView({behavior:\\'smooth\\'})">Shop Now</button></div>';
+    message.textContent = '';
+    list.innerHTML = '<div class="my-orders-empty"><p>You have no orders yet.</p><button class="checkout-button" type="button" onclick="closeModal();document.getElementById(\'shop\').scrollIntoView({behavior:\'smooth\'})">Shop Now</button></div>';
     return;
   }
   if(!orders.length){

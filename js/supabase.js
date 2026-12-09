@@ -20,7 +20,7 @@ const DEFAULT_STOREFRONT_SETTINGS = Object.freeze({
   hero_background:'#171411',
   hero_accent:'#ff4a24',
   hero_highlight:'#ffc928',
-  admin_whatsapp_number:window.SWIFTBUY_CONFIG?.whatsapp || '263789708239'
+  admin_whatsapp_number:(window.SWIFTBUY_CONFIG && window.SWIFTBUY_CONFIG.whatsapp) || '263789708239'
 });
 
 async function initSupabase(){
