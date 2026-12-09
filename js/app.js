@@ -634,6 +634,203 @@ function renderCustomerQuickView(){
   return true;
 }
 
+function customerInvoiceMarkup(order){
+  const invoiceNumber = order.invoice_number || order.order_number;
+  const invoiceDay = new Date(order.created_at);
+  const dateLabel = Number.isNaN(invoiceDay.getTime())
+    ? '—'
+    : invoiceDay.toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric'});
+  const rows = (order.items || []).map(item => {
+    const quantity = Number(item.qty) || 0;
+    const price = Number(item.unit_price) || 0;
+    return `<tr><td>${escapeHtml(item.product_name)}</td><td>${quantity}</td><td>${money(price)}</td><td>${money(price*quantity)}</td></tr>`;
+  }).join('');
+  const paid = (order.payments || []).filter(payment => payment.status === 'paid')
+    .reduce((sum,payment) => sum + (Number(payment.amount)||0),0);
+  const ecocashReference = (order.payments || []).find(payment =>
+    String(payment.payment_method || '').toLowerCase().includes('ecocash') && payment.reference
+  )?.reference;
+  const timeline = [
+    {status:'pending',label:'Ordered',date:order.created_at},
+    {status:'confirmed',label:'Confirmed'},
+    {status:'shipped',label:'Shipped'},
+    {status:'delivered',label:'Delivered'}
+  ];
+  const rawStatus = String(order.status || 'pending').toLowerCase();
+  const currentStatus = ['processing','paid'].includes(rawStatus) ? 'confirmed' : rawStatus;
+  const currentIndex = timeline.findIndex(step => step.status === currentStatus);
+  const history = order.status_history || [];
+  const timelineRows = timeline.map((step,index) => {
+    const event = history.find(row => row.status === step.status ||
+      (step.status === 'confirmed' && ['processing','paid'].includes(row.status)));
+    const date = event?.changed_at || step.date;
+    const complete = currentStatus === 'cancelled' ? index === 0 : index <= Math.max(currentIndex,0);
+    return `<li class="customer-invoice-timeline-step${complete ? ' complete' : ''}"><span class="customer-invoice-timeline-dot" aria-hidden="true"></span><span><b>${step.label}</b>${date ? `<small>${escapeHtml(customerOrderDate(date))}</small>` : ''}</span></li>`;
+  }).join('');
+  const cancelledEvent = history.find(row => row.status === 'cancelled');
+  return `<section class="customer-invoice-document" id="customerInvoiceDocument">
+    <header class="customer-invoice-header">
+      <div><p class="customer-invoice-brand">SwiftBuy</p><p class="customer-invoice-muted">Customer invoice</p></div>
+      <div><h2 id="customerInvoiceDialogTitle">INVOICE</h2><p><b>Invoice No:</b> ${escapeHtml(invoiceNumber)}</p><p><b>Order:</b> ${escapeHtml(order.order_number)}</p><p><b>Date:</b> ${escapeHtml(dateLabel)}</p></div>
+    </header>
+    <div class="customer-invoice-address"><div><b>Customer</b><span>${escapeHtml(order.customer_name || '—')}</span><span>${escapeHtml(order.email || '')}</span><span>${escapeHtml(order.phone || '—')}</span></div><div><b>Delivery address</b><span>${escapeHtml([order.address,order.city].filter(Boolean).join(', ') || '—')}</span></div></div>
+    <div class="customer-invoice-table-wrap"><table class="customer-invoice-table"><thead><tr><th>Product</th><th>Qty</th><th>Price</th><th>Total</th></tr></thead><tbody>${rows || '<tr><td colspan="4">No items found for this order.</td></tr>'}</tbody></table></div>
+    <div class="customer-invoice-summary">
+      <div class="customer-invoice-payment"><p><b>Payment</b><span>${escapeHtml(order.payment_method || '—')}</span></p>${ecocashReference ? `<p><b>Ecocash code</b><span>${escapeHtml(ecocashReference)}</span></p>` : ''}<p><b>Status</b><span class="my-order-status status-${escapeHtml(rawStatus.replace(/[^a-z0-9-]/g,''))}">${escapeHtml(rawStatus.replace(/_/g,' ').replace(/\b\w/g,char => char.toUpperCase()))}</span></p></div>
+      <div class="customer-invoice-totals"><p><span>Subtotal</span><b>${money(order.subtotal)}</b></p>${Number(order.shipping)>0?`<p><span>Delivery</span><b>${money(order.shipping)}</b></p>`:''}${Number(order.discount)>0?`<p><span>Discount</span><b>-${money(order.discount)}</b></p>`:''}<p class="total"><span>Total</span><b>${money(order.total)}</b></p><p><span>Amount paid</span><b>${money(paid)}</b></p></div>
+    </div>
+    <section class="customer-invoice-timeline"><h3>Order status timeline</h3><ol>${timelineRows}</ol>${currentStatus === 'cancelled' ? `<p class="timeline-cancelled">Order cancelled${cancelledEvent?.changed_at ? ` · ${escapeHtml(customerOrderDate(cancelledEvent.changed_at))}` : ''}</p>` : ''}</section>
+  </section>`;
+}
+
+function renderCustomerInvoiceModal(){
+  const modal = document.getElementById('customerInvoiceModal');
+  const content = document.getElementById('customerInvoiceContent');
+  if(!modal || !content || !showInvoiceModal) return;
+  modal.hidden = false;
+  modal.setAttribute('aria-hidden','false');
+  modal.classList.add('show');
+  if(customerInvoiceLoading){
+    content.innerHTML = '<p class="customer-invoice-state">Loading your invoice…</p>';
+    return;
+  }
+  if(customerInvoiceError){
+    content.innerHTML = `<p class="customer-invoice-state error">${escapeHtml(customerInvoiceError)}</p>`;
+    return;
+  }
+  if(!selectedOrder) return;
+  const order = selectedOrder;
+  const invoiceNumber = order.invoice_number || order.order_number;
+  const messageFor = mode => mode === 'admin'
+    ? `Hi SwiftBuy, please resend my invoice. Order: ${order.order_number}, Invoice: ${invoiceNumber}, Total: ${money(order.total)}.`
+    : `Hi, please send me my SwiftBuy invoice. Order: ${order.order_number}, Invoice: ${invoiceNumber}, Total: ${money(order.total)}.`;
+  const actionForm = customerInvoiceActionMode
+    ? `<form class="customer-invoice-whatsapp-form" id="customerInvoiceWhatsAppForm" data-customer-invoice-form="${customerInvoiceActionMode}">
+        <h3>${customerInvoiceActionMode === 'admin' ? 'Resend this invoice to Admin' : 'Send this invoice to My WhatsApp'}</h3>
+        <label>Your Name<input name="name" type="text" maxlength="120" value="${escapeHtml(order.customer_name || '')}" required></label>
+        <label>Your WhatsApp Number<input name="phone" type="tel" value="${escapeHtml(order.phone || '')}" required></label>
+        <label>Message<textarea name="message" rows="4" required>${escapeHtml(messageFor(customerInvoiceActionMode))}</textarea></label>
+        <div class="customer-invoice-form-actions"><button class="checkout-button" type="submit">Confirm Send on WhatsApp</button><button class="secondary-button" type="button" data-cancel-customer-invoice-form>Cancel - Back to Invoice</button></div>
+      </form>`
+    : `<div class="customer-invoice-actions">
+        <button class="checkout-button" type="button" data-customer-invoice-download>Download PDF</button>
+        <button class="secondary-button" type="button" data-customer-invoice-print>Print Invoice</button>
+        <button class="secondary-button" type="button" data-open-customer-invoice-form="admin">Resend to Admin on WhatsApp</button>
+        <button class="secondary-button" type="button" data-open-customer-invoice-form="self">Send to My WhatsApp</button>
+      </div>`;
+  content.innerHTML = `${customerInvoiceMarkup(order)}${actionForm}<p class="customer-invoice-feedback" id="customerInvoiceFeedback" role="status" aria-live="polite"></p>`;
+}
+
+async function openCustomerInvoice(orderNumber,trigger=document.activeElement){
+  const ownerId = supabaseUser?.id;
+  if(!ownerId || !orderNumber) return;
+  customerInvoiceRequestId++;
+  const requestId = customerInvoiceRequestId;
+  customerInvoiceReturnFocus = trigger instanceof HTMLElement ? trigger : null;
+  selectedOrder = null;
+  showInvoiceModal = true;
+  customerInvoiceLoading = true;
+  customerInvoiceError = '';
+  customerInvoiceActionMode = '';
+  renderCustomerInvoiceModal();
+  document.querySelector('[data-close-customer-invoice]')?.focus();
+  try{
+    const order = await dbGetMyOrderInvoiceByNumber(orderNumber);
+    if(requestId !== customerInvoiceRequestId || !showInvoiceModal) return;
+    if(!supabaseUser || String(order.user_id) !== String(supabaseUser.id) || String(order.user_id) !== String(ownerId)){
+      throw new Error('Order not found.');
+    }
+    selectedOrder = order;
+  }catch(error){
+    console.error('Could not load customer invoice:',error);
+    if(requestId === customerInvoiceRequestId) customerInvoiceError = error.message || 'Could not load this invoice.';
+  }finally{
+    if(requestId === customerInvoiceRequestId && showInvoiceModal){
+      customerInvoiceLoading = false;
+      renderCustomerInvoiceModal();
+    }
+  }
+}
+
+function closeCustomerInvoice(){
+  if(!showInvoiceModal) return;
+  showInvoiceModal = false;
+  customerInvoiceRequestId++;
+  customerInvoiceLoading = false;
+  customerInvoiceError = '';
+  customerInvoiceActionMode = '';
+  selectedOrder = null;
+  const modal = document.getElementById('customerInvoiceModal');
+  if(modal){
+    modal.hidden = true;
+    modal.setAttribute('aria-hidden','true');
+    modal.classList.remove('show');
+  }
+  document.getElementById('customerInvoiceContent').innerHTML = '';
+  if(customerInvoiceReturnFocus?.isConnected) customerInvoiceReturnFocus.focus();
+  customerInvoiceReturnFocus = null;
+}
+
+function downloadCustomerInvoicePdf(){
+  const feedback = document.getElementById('customerInvoiceFeedback');
+  if(typeof window.html2pdf !== 'function'){
+    feedback.textContent = 'PDF export is unavailable. Use Print Invoice and choose Save as PDF.';
+    return;
+  }
+  const invoiceNumber = (selectedOrder?.invoice_number || selectedOrder?.order_number || 'SwiftBuy')
+    .replace(/[^a-z0-9-]/gi,'-');
+  const button = document.querySelector('[data-customer-invoice-download]');
+  button.disabled = true;
+  feedback.textContent = 'Preparing PDF…';
+  window.html2pdf().set({
+    margin:0.35,
+    filename:`SwiftBuy-${invoiceNumber}.pdf`,
+    image:{type:'jpeg',quality:0.98},
+    html2canvas:{scale:2,useCORS:true,backgroundColor:'#FFF8EC'},
+    jsPDF:{unit:'in',format:'a4',orientation:'portrait'},
+    pagebreak:{mode:['css','legacy']}
+  }).from(document.getElementById('customerInvoiceDocument')).save()
+    .then(() => { feedback.textContent = 'PDF downloaded.'; })
+    .catch(error => {
+      console.error('Could not generate customer invoice PDF:',error);
+      feedback.textContent = 'Could not generate the PDF. Use Print Invoice and choose Save as PDF.';
+    })
+    .finally(() => { if(button.isConnected) button.disabled = false; });
+}
+
+function confirmCustomerInvoiceWhatsApp(form){
+  if(!selectedOrder || !customerInvoiceActionMode) return;
+  const name = form.elements.name.value.trim();
+  const phone = form.elements.phone.value.trim();
+  const message = form.elements.message.value.trim();
+  if(!name || !phone || !message){
+    document.getElementById('customerInvoiceFeedback').textContent = 'Enter your name, WhatsApp number, and message.';
+    return;
+  }
+  const targetPhone = customerInvoiceActionMode === 'admin'
+    ? selectedOrder.admin_whatsapp_number
+    : phone;
+  const messageWithSender = `${message}\nName: ${name}\nWhatsApp: ${phone}`;
+  const url = window.buildWhatsAppUrl(targetPhone,messageWithSender);
+  if(!url){
+    document.getElementById('customerInvoiceFeedback').textContent = customerInvoiceActionMode === 'admin'
+      ? 'The admin WhatsApp number is not configured.'
+      : 'Enter a valid WhatsApp number.';
+    return;
+  }
+  const link = document.createElement('a');
+  link.href = url;
+  link.target = '_blank';
+  link.rel = 'noopener noreferrer';
+  link.hidden = true;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  document.getElementById('customerInvoiceFeedback').textContent = customerInvoiceActionMode === 'admin'
+    ? 'WhatsApp opened. Admin will resend your invoice.'
+    : 'WhatsApp opened with your invoice message.';
+}
+
 function openCustomerOrderQuickView(orderId){
   if(!customerOrders.some(order => String(order.id) === String(orderId))) return;
   activeQuickViewOrderId = String(orderId);
@@ -954,19 +1151,8 @@ function invoiceMarkup(invoice){
 function showInvoice(invoice){
   prepareStandardModal();
   $('#modalTitle').textContent = 'Order confirmed';
-  const invoiceUrl = window.buildOrderInvoiceUrl(invoice);
-  const whatsappText = window.buildInvoiceWhatsAppMessage(invoice,invoice.items,invoiceUrl,money);
-  const whatsappUrl = window.buildWhatsAppUrl(window.SWIFTBUY_CONFIG?.whatsapp,whatsappText);
-  $('#modalBody').innerHTML = `${invoiceMarkup(invoice)}<div class="invoice-actions"><button class="checkout-button" onclick="downloadInvoice()">Download / Print invoice</button><a class="checkout-button" href="${escapeHtml(invoiceUrl)}#invoice" target="_blank" rel="noopener noreferrer">View full invoice</a>${whatsappUrl ? `<a class="checkout-button whatsapp-button" href="${whatsappUrl}" target="_blank" rel="noopener noreferrer">Send Invoice via WhatsApp</a>` : '<button class="checkout-button" type="button" disabled title="WhatsApp number is unavailable">Send Invoice via WhatsApp</button>'}</div><button class="footer-account" onclick="closeModal();closeCart()">Continue shopping</button>`;
+  $('#modalBody').innerHTML = `${invoiceMarkup(invoice)}<div class="invoice-actions"><button class="checkout-button" type="button" data-open-customer-invoice="${escapeHtml(invoice.order_number)}">View Invoice & Actions</button></div><button class="footer-account" onclick="closeModal();closeCart()">Continue shopping</button>`;
   $('#modal').classList.add('show');
-}
-function downloadInvoice(){
-  if(!currentInvoice) return;
-  const documentHtml = `<!doctype html><html><head><meta charset="UTF-8"><title>${escapeHtml(currentInvoice.invoice_number)}</title><style>body{font:16px Arial,sans-serif;color:#1a1512;background:#fff8ec;margin:40px}.invoice{max-width:760px;margin:auto;padding:32px;background:#fff;border:1px solid #e8dccb;border-radius:16px}.invoice table{width:100%;border-collapse:collapse;margin:24px 0}.invoice th,.invoice td{text-align:left;padding:10px;border-bottom:1px solid #e8dccb}.invoice-totals{max-width:320px;margin-left:auto}.invoice-totals p,.invoice-totals h3{display:flex;justify-content:space-between}</style></head><body>${invoiceMarkup(currentInvoice)}<script>window.onload=()=>window.print();</script></body></html>`;
-  const printWindow = window.open('', '_blank');
-  if(!printWindow){ alert('Allow pop-ups to print or save your invoice.'); return; }
-  printWindow.document.write(documentHtml);
-  printWindow.document.close();
 }
 
 async function reloadShopData(){
@@ -1051,10 +1237,32 @@ document.addEventListener('click',event => {
   const quickViewButton = event.target.closest('[data-my-order-quick-view]');
   const orderCard = event.target.closest('[data-my-order-card]');
   const quickViewBack = event.target.closest('[data-my-order-back]');
+  const viewOrder = event.target.closest('[data-my-order-view]');
+  const viewInvoice = event.target.closest('[data-my-order-invoice],[data-open-customer-invoice]');
+  const invoiceClose = event.target.closest('[data-close-customer-invoice]');
+  const invoiceAction = event.target.closest('[data-open-customer-invoice-form]');
+  const invoiceFormCancel = event.target.closest('[data-cancel-customer-invoice-form]');
+  const invoiceDownload = event.target.closest('[data-customer-invoice-download]');
+  const invoicePrint = event.target.closest('[data-customer-invoice-print]');
   if(accountTab) setAccountTab(accountTab.dataset.accountTab);
+  if(event.target.id === 'customerInvoiceModal' || invoiceClose) closeCustomerInvoice();
   if(quickViewBack) closeCustomerOrderQuickView();
   else if(quickViewButton) openCustomerOrderQuickView(quickViewButton.dataset.myOrderQuickView);
   else if(orderCard && !event.target.closest('a,button')) openCustomerOrderQuickView(orderCard.dataset.myOrderCard);
+  if(viewOrder) openCustomerOrderQuickView(viewOrder.dataset.myOrderView);
+  if(viewInvoice) openCustomerInvoice(viewInvoice.dataset.myOrderInvoice || viewInvoice.dataset.openCustomerInvoice,event.target);
+  if(invoiceAction){
+    customerInvoiceActionMode = invoiceAction.dataset.openCustomerInvoiceForm;
+    renderCustomerInvoiceModal();
+    document.querySelector('#customerInvoiceWhatsAppForm [name="name"]')?.focus();
+  }
+  if(invoiceFormCancel){
+    customerInvoiceActionMode = '';
+    renderCustomerInvoiceModal();
+    document.querySelector('[data-customer-invoice-download]')?.focus();
+  }
+  if(invoiceDownload) downloadCustomerInvoicePdf();
+  if(invoicePrint) window.print();
   if(orderFilter){
     customerOrderStatusFilter = orderFilter.dataset.myOrderFilter;
     document.querySelectorAll('[data-my-order-filter]').forEach(button =>
@@ -1063,10 +1271,21 @@ document.addEventListener('click',event => {
     renderCustomerOrders();
   }
 });
+document.addEventListener('submit',event => {
+  const invoiceForm = event.target.closest('#customerInvoiceWhatsAppForm');
+  if(!invoiceForm) return;
+  event.preventDefault();
+  confirmCustomerInvoiceWhatsApp(invoiceForm);
+});
 document.addEventListener('input',event => {
   if(event.target.id === 'myOrdersSearch') renderCustomerOrders();
 });
-document.addEventListener('keydown', event => { if(event.key === 'Escape'){ closeModal(); closeCart(); } });
+document.addEventListener('keydown', event => {
+  if(event.key === 'Escape'){
+    if(showInvoiceModal) closeCustomerInvoice();
+    else { closeModal(); closeCart(); }
+  }
+});
 
 (async()=>{
   try{
