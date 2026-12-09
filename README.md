@@ -37,7 +37,7 @@ swiftbuy-supabase/
 
 ## Setup — 5 minutes
 1. Go to https://supabase.com/dashboard > New Project (free) > note the DB password.
-2. In **SQL Editor**, run `sql/supabase-schema.sql`, then run `sql/supabase-admin-setup.sql`. Rerun both scripts after upgrading an existing project; they create the review table and moderation fields, review approval setting and admin reply/status actions, RLS policies, admin permissions, and the transactional order/payment status actions used by the dashboard.
+2. In **SQL Editor**, run `sql/supabase-schema.sql`, then run `sql/supabase-admin-setup.sql`. Rerun both scripts after upgrading an existing project; they create the review table and moderation fields, review approval setting and admin reply/status actions, storefront banner color settings, super-admin-only role management, RLS policies, admin permissions, and the transactional order/payment status actions used by the dashboard.
 3. Optionally run `sql/supabase-products-seed.sql` to add the starter catalog, Avon examples, and ten new products in each category with Unsplash photos. Avon and additional category prices are samples; verify product details before selling. The script also removes the previously seeded iPhone and Samsung phone listings (but keeps tablets).
 4. Ensure `.env.local` contains `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`. Set the public SwiftBuy WhatsApp destination in `js/supabase-config.js` (`SWIFTBUY_CONFIG.whatsapp`). Never put a secret or service_role key in this file.
 5. Start the app with `node server.js` and open `http://127.0.0.1:8000`. Do not open `index.html` directly with a `file://` URL; confirmation links need the HTTP app URL. The local server reads `.env.local`, exposes only the public URL and publishable key through `/api/config`, and blocks access to dotfiles.
@@ -45,7 +45,7 @@ swiftbuy-supabase/
 7. In **Authentication > Email Templates > Reset Password**, link directly to the recovery page using `<a href="{{ .RedirectTo }}?token_hash={{ .TokenHash }}&amp;type=recovery">Reset password</a>`. The sign-in form's **Forgot password?** action requests the email; the reset page verifies the token and updates the password.
 8. Create the intended admin account through the normal **Sign up** form using its email, a country-code phone number, and a password. Confirm the email if required. The password is never stored in the repository.
 9. Run `sql/grant-admin.sql` in the SQL Editor to set that account's `profiles.role` to `admin`. The configured seed email is `tadiwachirinda2@gmail.com`. This promotes an existing Auth user; create/invite it through Supabase Auth first because SQL must not manufacture or store a user's password. If the seed account's phone is missing or invalid, set its `profiles.phone` to a valid E.164 number before signing in.
-10. Customers and admins use the same sign-in form. Admin accounts are redirected to `/admin.html`; that page checks the profile role and sends non-admins back to the store.
+10. Customers and admins use the same sign-in form. Admin accounts are redirected to `/admin.html`; that page checks the profile role and sends non-admins back to the store. Only `tadiwachirinda2@gmail.com` sees the **Admin roles** tab. The super admin confirms their Supabase account password to unlock it, then can promote or demote users who already have an account. Role changes are enforced by database functions; no service-role key or separate password is stored by the app.
 11. Customers must sign in before checkout. Orders are inserted atomically using current product prices and stock, with invoice and payment records saved in Supabase. Ecocash selection is recorded as pending; connect a payment provider separately to process real Ecocash transactions.
 12. Profile pictures and admin product uploads use separate Supabase Storage buckets with owner/admin policies.
 
@@ -63,7 +63,7 @@ Set `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` in the
 
 Checkout requires an authenticated customer. Logged-in users get their cart/wishlist saved across devices.
 
-Admins can download the currently filtered orders and the full product catalogue as Excel-compatible CSV files from their respective dashboard tabs.
+Admins can download the currently filtered orders and the full product catalogue as Excel-compatible CSV files from their respective dashboard tabs. Store admins can update the storefront banner text and colors in the **Storefront** tab, with a matching live preview.
 
 ## RLS notes
 - Products: public read (active only); admin CRUD is gated by `profiles.role = 'admin'`.
