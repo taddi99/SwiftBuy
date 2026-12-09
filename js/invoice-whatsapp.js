@@ -53,3 +53,13 @@ window.buildWhatsAppUrl = function(phone, message){
   const number = String(phone || '').replace(/\D/g, '');
   return number ? `https://wa.me/${number}?text=${encodeURIComponent(message)}` : '';
 };
+
+window.buildOrderInvoiceUrl = function(order, hash=''){
+  const orderNumber = String(order?.order_number || '');
+  if(!orderNumber) return '';
+  if(window.location.protocol === 'file:'){
+    const query = new URLSearchParams({order_number:orderNumber});
+    return new URL(`invoice.html?${query}`,window.location.href).href + hash;
+  }
+  return `${window.location.origin}/orders/${encodeURIComponent(orderNumber)}${hash}`;
+};

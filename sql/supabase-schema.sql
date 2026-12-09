@@ -214,10 +214,12 @@ create table if not exists public.order_items (
   order_id bigint not null references public.orders(id) on delete cascade,
   product_id bigint references public.products(id) on delete set null,
   product_name text not null,
+  product_image_url text,
   unit_price numeric(10,2) not null,
   qty int not null,
   created_at timestamptz default now()
 );
+alter table public.order_items add column if not exists product_image_url text;
 create table if not exists public.payments (
   id bigint generated always as identity primary key,
   order_id bigint not null references public.orders(id) on delete cascade,

@@ -19,7 +19,8 @@ const DEFAULT_STOREFRONT_SETTINGS = Object.freeze({
   note_two:'Free delivery on every order',
   hero_background:'#171411',
   hero_accent:'#ff4a24',
-  hero_highlight:'#ffc928'
+  hero_highlight:'#ffc928',
+  admin_whatsapp_number:window.SWIFTBUY_CONFIG?.whatsapp || '263789708239'
 });
 
 async function initSupabase(){
@@ -223,6 +224,47 @@ async function dbGetOrderInvoice(orderId){
   if(orderError) throw orderError;
   if(itemError) throw itemError;
   return {...order, items:items||[]};
+}
+
+async function dbGetMyOrders(){
+  if(!supabaseUser) throw new Error('Sign in to view your orders.');
+  const orders = [];
+  for(let offset=0;;offset+=1000){
+    const { data, error } = await supabaseClient.from('orders')
+      .select('id,user_id,order_number,invoice_number,customer_name,phone,address,city,payment_method,subtotal,discount,shipping,total,credit_due,status,created_at')
+      .eq('user_id',supabaseUser.id)
+      .order('created_at',{ascending:false})
+      .range(offset,offset+999);
+    if(error) throw error;
+    orders.push(...(data||[]));
+    if(!data || data.length<1000) break;
+  }
+  if(!orders.length) return [];
+  const orderIds = orders.map(order => order.id);
+  const items = [];
+  for(let offset=0;offset<orderIds.length;offset+=500){
+    const { data, error } = await supabaseClient.from('order_items')
+      .select('id,order_id,product_name,product_image_url,unit_price,qty')
+      .in('order_id',orderIds.slice(offset,offset+500))
+      .order('id');
+    if(error) throw error;
+    items.push(...(data||[]));
+  }
+  const itemsByOrder = new Map();
+  items.forEach(item => {
+    if(!itemsByOrder.has(String(item.order_id))) itemsByOrder.set(String(item.order_id),[]);
+    itemsByOrder.get(String(item.order_id)).push(item);
+  });
+  return orders
+    .filter(order => String(order.user_id) === String(supabaseUser.id))
+    .map(order => ({...order,items:itemsByOrder.get(String(order.id))||[]}));
+}
+async function dbGetOrderStatusHistory(orderId){
+  if(!supabaseUser) throw new Error('Sign in to view your order.');
+  const { data, error } = await supabaseClient.from('order_status_history')
+    .select('status,changed_at').eq('order_id',orderId).order('id',{ascending:true});
+  if(error) throw error;
+  return data || [];
 }
 
 async function dbSelectAll(table, columns='*', orderBy='created_at'){
