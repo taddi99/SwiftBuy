@@ -11,6 +11,7 @@ let customerOrdersLoaded = false;
 let customerOrdersLoading = false;
 let customerOrdersError = '';
 let customerOrderStatusFilter = 'all';
+let accountProfileSnapshot = null;
 let storefrontSettings = {...DEFAULT_STOREFRONT_SETTINGS};
 let reviewSummaries = new Map();
 let reviewSummariesReady = true;
@@ -457,7 +458,6 @@ function prepareStandardModal(){
 }
 
 function accountMarkup(profile,avatarUrl){
-  const savedAddress = [profile?.address,profile?.city].filter(Boolean).map(escapeHtml).join(', ');
   return `<h1>My Account</h1>
     <nav class="account-tabs" role="tablist" aria-label="Account sections">
       <button class="account-tab active" type="button" role="tab" aria-selected="true" data-account-tab="profile">My Profile</button>
@@ -483,9 +483,7 @@ function accountMarkup(profile,avatarUrl){
     </section>
     <section class="account-tab-panel" role="tabpanel" data-account-panel="addresses" hidden>
       <h2>My Addresses</h2>
-      <article class="saved-address-card"><h3>Delivery address</h3>${savedAddress
-        ? `<p>${savedAddress}</p><p>${escapeHtml(profile?.phone || '')}</p>`
-        : '<p>No saved delivery address yet. Your address will be added when you place an order.</p>'}</article>
+      <div id="savedAddresses"></div>
     </section>
     <div class="account-actions">${isStoreAdmin ? '<a class="checkout-button admin-account-link" href="admin.html">Go to Admin Dashboard →</a>' : ''}<button class="footer-account" onclick="signOut().catch(error=>alert(error.message))">Log Out</button></div>`;
 }
@@ -501,7 +499,30 @@ function setAccountTab(tab){
   document.querySelectorAll('[data-account-panel]').forEach(panel => {
     panel.hidden = panel.dataset.accountPanel !== tab;
   });
-  if(tab === 'orders' && !customerOrdersLoaded && !customerOrdersLoading) loadCustomerOrders();
+  if((tab === 'orders' || tab === 'addresses') && !customerOrdersLoaded && !customerOrdersLoading) loadCustomerOrders();
+}
+
+function renderCustomerAddresses(){
+  const container = document.getElementById('savedAddresses');
+  if(!container) return;
+  if(customerOrdersLoading){
+    container.innerHTML = '<p class="my-orders-message">Loading your saved addresses…</p>';
+    return;
+  }
+  if(customerOrdersError){
+    container.innerHTML = `<p class="my-orders-message">${escapeHtml(customerOrdersError)}</p>`;
+    return;
+  }
+  const addresses = new Map();
+  const addAddress = (address,city,phone) => {
+    const text = [address,city].filter(Boolean).join(', ').trim();
+    if(text) addresses.set(text.toLowerCase(),{text,phone:phone||''});
+  };
+  addAddress(accountProfileSnapshot?.address,accountProfileSnapshot?.city,accountProfileSnapshot?.phone);
+  customerOrders.forEach(order => addAddress(order.address,order.city,order.phone));
+  container.innerHTML = addresses.size
+    ? [...addresses.values()].map(({text,phone}) => `<article class="saved-address-card"><h3>Delivery address</h3><p>${escapeHtml(text)}</p>${phone ? `<p>${escapeHtml(phone)}</p>` : ''}</article>`).join('')
+    : '<article class="saved-address-card"><p>No saved delivery address yet. Your address will appear here after you place an order.</p></article>';
 }
 
 function customerOrderDate(value){
@@ -578,6 +599,7 @@ async function loadCustomerOrders(){
   }finally{
     customerOrdersLoading = false;
     renderCustomerOrders();
+    renderCustomerAddresses();
   }
 }
 
@@ -591,6 +613,7 @@ async function showAuth(mode='login'){
       console.error('Could not load account profile:', error);
     }
   }
+  accountProfileSnapshot = profile;
   const avatarUrl = profile?.avatar_url || supabaseUser?.user_metadata?.avatar_url || '';
   const content = !useSupabase
     ? '<h1>Welcome Back</h1><p class="auth-subtitle">Sign in to continue to SwiftBuy</p><p class="form-message auth-message">Supabase is not connected. Check <b>.env.local</b> and start the app with <code>node server.js</code>.</p>'
@@ -602,6 +625,7 @@ async function showAuth(mode='login'){
     ? `<h1>Create your account</h1><p class="auth-subtitle">Join SwiftBuy in seconds</p><form class="auth-form" onsubmit="handleAuthSubmit(event)"><label>Full Name<input name="full_name" type="text" autocomplete="name" placeholder="Your full name" maxlength="120" required></label><label>Email<input name="email" type="email" autocomplete="email" placeholder="you@example.com" required></label><label>Phone Number<input name="phone" type="tel" autocomplete="tel" placeholder="+263771234567" pattern="\\+[1-9][0-9]{7,14}" title="Include country code, e.g. +263771234567" required></label><label>Password<span class="auth-password-wrap"><input id="authPassword" name="password" type="password" autocomplete="new-password" placeholder="••••••••" minlength="8" required><button class="password-toggle" type="button" aria-label="Show password" aria-pressed="false" onclick="toggleAuthPassword('authPassword',this)">${passwordEyeIcon()}</button></span></label><label>Confirm Password<span class="auth-password-wrap"><input id="authConfirmPassword" name="confirm_password" type="password" autocomplete="new-password" placeholder="••••••••" minlength="8" required><button class="password-toggle" type="button" aria-label="Show password" aria-pressed="false" onclick="toggleAuthPassword('authConfirmPassword',this)">${passwordEyeIcon()}</button></span></label><p class="form-message auth-message" id="authMessage" role="status" aria-live="polite"></p><button class="auth-submit" type="submit">Create account</button></form><p class="auth-switch">Already have an account? <button type="button" onclick="showAuth('login')">Log in</button></p>`
     : `<h1>Welcome Back</h1><p class="auth-subtitle">Sign in to continue to SwiftBuy</p><form class="auth-form" onsubmit="handleAuthSubmit(event)"><label>Email<input name="email" type="email" autocomplete="email" placeholder="you@example.com" required></label><label>Phone Number<input name="phone" type="tel" autocomplete="tel" placeholder="+263771234567" pattern="\\+[1-9][0-9]{7,14}" title="Include country code, e.g. +263771234567" required></label><label>Password<span class="auth-password-wrap"><input id="authPassword" name="password" type="password" autocomplete="current-password" placeholder="••••••••" required><button class="password-toggle" type="button" aria-label="Show password" aria-pressed="false" onclick="toggleAuthPassword('authPassword',this)">${passwordEyeIcon()}</button></span></label><p class="form-message auth-message" id="authMessage" role="status" aria-live="polite"></p><button class="auth-submit" type="submit">Continue</button></form><p class="auth-switch"><button type="button" onclick="showAuth('recovery')">Forgot password?</button></p><div class="auth-divider"></div><button class="google-button" type="button" onclick="showGoogleAuthNotice()"><span class="google-mark" aria-hidden="true">G</span>or continue with Google</button><p class="auth-switch">Don't have an account? <button type="button" onclick="showAuth('signup')">Sign up</button></p>`;
   $('#authPanelContent').innerHTML = content;
+  renderCustomerAddresses();
   const authMessage = $('#authPanelContent .auth-message');
   if(authMessage){
     const recovery = document.createElement('div');
