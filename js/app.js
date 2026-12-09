@@ -69,12 +69,20 @@ function renderFeaturedProduct(){
 
 function renderStorefrontSettings(){
   const settings = storefrontSettings;
+  const hero = document.querySelector('.hero');
+  hero.style.setProperty('--hero-background', validHeroColor(settings.hero_background, DEFAULT_STOREFRONT_SETTINGS.hero_background));
+  hero.style.setProperty('--hero-accent', validHeroColor(settings.hero_accent, DEFAULT_STOREFRONT_SETTINGS.hero_accent));
+  hero.style.setProperty('--hero-highlight', validHeroColor(settings.hero_highlight, DEFAULT_STOREFRONT_SETTINGS.hero_highlight));
   $('#heroSaleTag').textContent = settings.sale_tag;
   $('#heroTitle').innerHTML = `${escapeHtml(settings.headline_first)}<br>${escapeHtml(settings.headline_second)} <span>${escapeHtml(settings.headline_highlight)}</span>`;
   $('#heroDescription').textContent = settings.description;
   $('#heroCta').firstChild.textContent = settings.cta_label + ' ';
   $('#heroNoteOne').textContent = `◷  ${settings.note_one}`;
   $('#heroNoteTwo').textContent = `♧  ${settings.note_two}`;
+}
+
+function validHeroColor(value, fallback){
+  return /^#[\da-f]{6}$/i.test(String(value || '')) ? value : fallback;
 }
 
 function render(){

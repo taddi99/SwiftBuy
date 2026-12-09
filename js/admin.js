@@ -14,6 +14,7 @@ let paymentStatusFilter = 'all';
 let productCategoryFilter = 'all';
 let selectedOrderIds = new Set();
 let adminToastTimer = null;
+let adminRolesUnlocked = false;
 
 const adminStatus = document.getElementById('adminStatus');
 const productForm = document.getElementById('productForm');
@@ -38,6 +39,7 @@ async function initializeAdminPage(){
       location.replace('index.html');
       return;
     }
+    document.getElementById('adminRolesTab').hidden = !isSuperAdmin();
     const profile = await dbGetProfile();
     document.getElementById('adminGreeting').textContent = profile?.full_name || supabaseUser.email || 'Store admin';
     await loadAdminData();
@@ -53,12 +55,14 @@ async function loadStorefrontSettings(){
   try{
     const settings = {...DEFAULT_STOREFRONT_SETTINGS,...await dbGetStorefrontSettings()};
     Object.keys(DEFAULT_STOREFRONT_SETTINGS).forEach(key => { storefrontForm.elements[key].value = settings[key]; });
+    renderBannerPreview();
     reviewApprovalRequired = Boolean(settings.review_approval_required);
     document.getElementById('reviewApprovalRequired').checked = reviewApprovalRequired;
     document.getElementById('reviewApprovalRequired').disabled = false;
   }catch(error){
     console.error('Could not load homepage banner settings:',error);
     Object.keys(DEFAULT_STOREFRONT_SETTINGS).forEach(key => { storefrontForm.elements[key].value = DEFAULT_STOREFRONT_SETTINGS[key]; });
+    renderBannerPreview();
     reviewApprovalRequired = false;
     document.getElementById('reviewApprovalRequired').checked = false;
     document.getElementById('reviewApprovalRequired').disabled = false;
@@ -497,8 +501,33 @@ function openOrderPrint(orderId){
 function closeAdminModal(){ document.getElementById('adminModal').classList.remove('show'); }
 
 function selectAdminTab(name){
+  if(name === 'roles' && !isSuperAdmin()) return;
   document.querySelectorAll('.admin-tab').forEach(button => button.classList.toggle('active',button.dataset.tab===name));
   document.querySelectorAll('.admin-view').forEach(view => view.classList.toggle('active',view.id===`${name}View`));
+}
+
+function isSuperAdmin(){
+  return String(supabaseUser?.email || '').toLowerCase() === STORE_SUPER_ADMIN_EMAIL;
+}
+
+function renderBannerPreview(){
+  const value = key => storefrontForm.elements[key].value;
+  const preview = document.getElementById('storefrontBannerPreview');
+  preview.style.setProperty('--hero-background',validAdminHeroColor(value('hero_background'),'#171411'));
+  preview.style.setProperty('--hero-accent',validAdminHeroColor(value('hero_accent'),'#ff4a24'));
+  preview.style.setProperty('--hero-highlight',validAdminHeroColor(value('hero_highlight'),'#ffc928'));
+  document.getElementById('previewSaleTag').textContent = value('sale_tag') || '';
+  document.getElementById('previewHeadlineFirst').textContent = value('headline_first') || '';
+  document.getElementById('previewHeadlineSecond').textContent = value('headline_second') || '';
+  document.getElementById('previewHeadlineHighlight').textContent = value('headline_highlight') || '';
+  document.getElementById('previewDescription').textContent = value('description') || '';
+  document.getElementById('previewCta').textContent = value('cta_label') || '';
+  document.getElementById('previewNoteOne').textContent = `◷  ${value('note_one') || ''}`;
+  document.getElementById('previewNoteTwo').textContent = `♧  ${value('note_two') || ''}`;
+}
+
+function validAdminHeroColor(value,fallback){
+  return /^#[\da-f]{6}$/i.test(String(value || '')) ? value : fallback;
 }
 
 function openProductForm(product=null){
@@ -678,6 +707,14 @@ function attachAdminHandlers(){
   productForm.elements.price.addEventListener('input',updateProductDiscountPreview);
   productForm.elements.old_price.addEventListener('input',updateProductDiscountPreview);
   storefrontForm.addEventListener('submit',saveStorefrontSettings);
+  storefrontForm.addEventListener('input',renderBannerPreview);
+  document.getElementById('adminRoleUnlockForm').addEventListener('submit',unlockAdminRoles);
+  document.getElementById('addAdminRoleForm').addEventListener('submit',addAdminRole);
+  document.getElementById('lockAdminRoles').addEventListener('click',lockAdminRoles);
+  document.getElementById('adminRoleRows').addEventListener('click',event => {
+    const removeButton = event.target.closest('[data-remove-admin-role]');
+    if(removeButton) removeAdminRole(removeButton.dataset.removeAdminRole);
+  });
 }
 
 function setReviewFilter(filter){
@@ -703,6 +740,93 @@ async function saveStorefrontSettings(event){
     console.error('Could not save homepage banner settings:',error);
     message.textContent = 'Could not save homepage banner settings: ' + error.message;
   }finally{ button.disabled = false; }
+}
+
+async function unlockAdminRoles(event){
+  event.preventDefault();
+  const passwordInput = document.getElementById('adminRolePassword');
+  const message = document.getElementById('adminRoleUnlockMessage');
+  const button = event.currentTarget.querySelector('button[type="submit"]');
+  if(!isSuperAdmin()){
+    message.textContent = 'Only the super admin can unlock this section.';
+    return;
+  }
+  button.disabled = true;
+  message.textContent = 'Verifying password…';
+  try{
+    const { data, error } = await supabaseClient.auth.signInWithPassword({
+      email:supabaseUser.email,
+      password:passwordInput.value
+    });
+    if(error) throw error;
+    if(data.user?.id !== supabaseUser.id) throw new Error('The password did not verify for this super admin account.');
+    await refreshAdminRoles();
+    adminRolesUnlocked = true;
+    document.getElementById('adminRoleLock').hidden = true;
+    document.getElementById('adminRoleControls').hidden = false;
+    passwordInput.value = '';
+    message.textContent = '';
+  }catch(error){
+    console.error('Could not unlock admin role management:',error);
+    message.textContent = 'Could not unlock admin roles: ' + error.message;
+  }finally{ button.disabled = false; }
+}
+
+function lockAdminRoles(){
+  adminRolesUnlocked = false;
+  document.getElementById('adminRoleLock').hidden = false;
+  document.getElementById('adminRoleControls').hidden = true;
+  document.getElementById('adminRolePassword').value = '';
+  document.getElementById('adminRoleUnlockMessage').textContent = '';
+  document.getElementById('adminRoleMessage').textContent = '';
+}
+
+async function refreshAdminRoles(){
+  const roles = await dbSuperAdminGetRoles();
+  const rows = document.getElementById('adminRoleRows');
+  rows.innerHTML = roles.map(role => {
+    const email = String(role.email || '');
+    const isOwner = email.toLowerCase() === STORE_SUPER_ADMIN_EMAIL;
+    return `<tr><td>${adminHtml(role.full_name || '—')}</td><td>${adminHtml(email)}</td><td>${isOwner
+      ? '<span>Super admin</span>'
+      : `<button class="danger-button" type="button" data-remove-admin-role="${adminHtml(email)}">Remove admin</button>`}</td></tr>`;
+  }).join('') || '<tr><td colspan="3" class="table-empty">No admin accounts found.</td></tr>';
+}
+
+async function addAdminRole(event){
+  event.preventDefault();
+  const form = event.currentTarget;
+  const input = form.elements.email;
+  const button = form.querySelector('button[type="submit"]');
+  const message = document.getElementById('adminRoleMessage');
+  const email = input.value.trim().toLowerCase();
+  if(!adminRolesUnlocked || !isSuperAdmin()) return;
+  button.disabled = true;
+  message.textContent = 'Adding admin…';
+  try{
+    await dbSuperAdminAddRole(email);
+    input.value = '';
+    await refreshAdminRoles();
+    message.textContent = 'Admin role granted.';
+  }catch(error){
+    console.error('Could not add admin role:',error);
+    message.textContent = 'Could not add admin role: ' + error.message;
+  }finally{ button.disabled = false; }
+}
+
+async function removeAdminRole(email){
+  if(!adminRolesUnlocked || !isSuperAdmin()) return;
+  if(!confirm(`Remove the admin role from ${email}?`)) return;
+  const message = document.getElementById('adminRoleMessage');
+  message.textContent = 'Removing admin…';
+  try{
+    await dbSuperAdminRemoveRole(email);
+    await refreshAdminRoles();
+    message.textContent = 'Admin role removed.';
+  }catch(error){
+    console.error('Could not remove admin role:',error);
+    message.textContent = 'Could not remove admin role: ' + error.message;
+  }
 }
 
 async function saveReviewApprovalSetting(){

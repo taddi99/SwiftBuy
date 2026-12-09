@@ -7,6 +7,7 @@ let supabaseClient = null;
 let supabaseUser = null;
 let useSupabase = false;
 let isStoreAdmin = false;
+const STORE_SUPER_ADMIN_EMAIL = 'tadiwachirinda2@gmail.com';
 const DEFAULT_STOREFRONT_SETTINGS = Object.freeze({
   sale_tag:'✧ SPRING SALE · ENDS SUNDAY',
   headline_first:'Everything you love,',
@@ -15,7 +16,10 @@ const DEFAULT_STOREFRONT_SETTINGS = Object.freeze({
   description:'Top-rated tech, fashion and home picks with free delivery on every order and easy 30-day returns.',
   cta_label:'Shop the sale',
   note_one:'Featured deal ends soon',
-  note_two:'Free delivery on every order'
+  note_two:'Free delivery on every order',
+  hero_background:'#171411',
+  hero_accent:'#ff4a24',
+  hero_highlight:'#ffc928'
 });
 
 async function initSupabase(){
@@ -314,6 +318,19 @@ async function dbAdminUpdateCustomer(id, profile){
 async function dbAdminDeleteCustomer(id){
   if(!isStoreAdmin) throw new Error('Admin access required.');
   const { error } = await supabaseClient.rpc('admin_delete_customer',{p_user_id:id});
+  if(error) throw error;
+}
+async function dbSuperAdminGetRoles(){
+  const { data, error } = await supabaseClient.rpc('super_admin_list_roles');
+  if(error) throw error;
+  return data || [];
+}
+async function dbSuperAdminAddRole(email){
+  const { error } = await supabaseClient.rpc('super_admin_add_role',{p_email:email});
+  if(error) throw error;
+}
+async function dbSuperAdminRemoveRole(email){
+  const { error } = await supabaseClient.rpc('super_admin_remove_role',{p_email:email});
   if(error) throw error;
 }
 async function dbAdminDeleteOrder(id){

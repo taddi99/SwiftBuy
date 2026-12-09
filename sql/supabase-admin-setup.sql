@@ -23,6 +23,123 @@ as $$
   );
 $$;
 
+create or replace function public.is_store_super_admin()
+returns boolean
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select exists (
+    select 1
+    from auth.users
+    where id = (select auth.uid())
+      and lower(email) = 'tadiwachirinda2@gmail.com'
+  );
+$$;
+revoke all on function public.is_store_super_admin() from public, anon, authenticated;
+
+create or replace function public.prevent_profile_role_change()
+returns trigger
+language plpgsql
+set search_path = ''
+as $$
+begin
+  if new.role is distinct from old.role
+     and (select auth.uid()) is not null
+     and current_user not in ('postgres','service_role') then
+    raise exception 'Profile role can only be changed by a database administrator.';
+  end if;
+  return new;
+end;
+$$;
+
+create or replace function public.super_admin_list_roles()
+returns table(email text, full_name text, created_at timestamptz)
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  if not (select public.is_store_super_admin()) then
+    raise exception 'Super admin access required.';
+  end if;
+  return query
+    select p.email, p.full_name, p.created_at
+    from public.profiles p
+    where p.role = 'admin'
+    order by lower(p.email);
+end;
+$$;
+revoke all on function public.super_admin_list_roles() from public;
+grant execute on function public.super_admin_list_roles() to authenticated;
+
+create or replace function public.super_admin_add_role(p_email text)
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  target_user_id uuid;
+  target_email text := pg_catalog.lower(pg_catalog.btrim(coalesce(p_email,'')));
+begin
+  if not (select public.is_store_super_admin()) then
+    raise exception 'Super admin access required.';
+  end if;
+  if target_email = '' or target_email = 'tadiwachirinda2@gmail.com' then
+    raise exception 'Enter the email of an existing user other than the super admin.';
+  end if;
+  select u.id into target_user_id
+  from auth.users u
+  where pg_catalog.lower(u.email) = target_email;
+  if target_user_id is null then
+    raise exception 'No account exists for that email. The user must sign up first.';
+  end if;
+  insert into public.profiles(id,email,full_name,phone,role)
+  select u.id,u.email,coalesce(u.raw_user_meta_data ->> 'full_name',''),
+         u.raw_user_meta_data ->> 'phone','admin'
+  from auth.users u
+  where u.id = target_user_id
+  on conflict (id) do update set role = 'admin';
+  insert into public.store_admins(user_id)
+  values (target_user_id)
+  on conflict (user_id) do nothing;
+end;
+$$;
+revoke all on function public.super_admin_add_role(text) from public;
+grant execute on function public.super_admin_add_role(text) to authenticated;
+
+create or replace function public.super_admin_remove_role(p_email text)
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  target_user_id uuid;
+  target_email text := pg_catalog.lower(pg_catalog.btrim(coalesce(p_email,'')));
+begin
+  if not (select public.is_store_super_admin()) then
+    raise exception 'Super admin access required.';
+  end if;
+  if target_email = '' or target_email = 'tadiwachirinda2@gmail.com' then
+    raise exception 'The super admin role cannot be removed.';
+  end if;
+  select p.id into target_user_id
+  from public.profiles p
+  where pg_catalog.lower(p.email) = target_email
+    and p.role = 'admin';
+  if target_user_id is null then
+    raise exception 'Admin account not found.';
+  end if;
+  update public.profiles set role = 'customer' where id = target_user_id;
+  delete from public.store_admins where user_id = target_user_id;
+end;
+$$;
+revoke all on function public.super_admin_remove_role(text) from public;
+grant execute on function public.super_admin_remove_role(text) to authenticated;
+
 update public.profiles p
 set role = 'admin'
 from public.store_admins a
@@ -310,10 +427,33 @@ create table if not exists public.storefront_settings (
   cta_label text not null,
   note_one text not null,
   note_two text not null,
+  hero_background text not null default '#171411',
+  hero_accent text not null default '#ff4a24',
+  hero_highlight text not null default '#ffc928',
   updated_at timestamptz not null default now()
 );
 alter table public.storefront_settings
   add column if not exists review_approval_required boolean not null default false;
+alter table public.storefront_settings
+  add column if not exists hero_background text not null default '#171411',
+  add column if not exists hero_accent text not null default '#ff4a24',
+  add column if not exists hero_highlight text not null default '#ffc928';
+do $$
+begin
+  if not exists (select 1 from pg_constraint where conname = 'storefront_hero_background_hex_check') then
+    alter table public.storefront_settings add constraint storefront_hero_background_hex_check
+      check (hero_background ~ '^#[0-9A-Fa-f]{6}$');
+  end if;
+  if not exists (select 1 from pg_constraint where conname = 'storefront_hero_accent_hex_check') then
+    alter table public.storefront_settings add constraint storefront_hero_accent_hex_check
+      check (hero_accent ~ '^#[0-9A-Fa-f]{6}$');
+  end if;
+  if not exists (select 1 from pg_constraint where conname = 'storefront_hero_highlight_hex_check') then
+    alter table public.storefront_settings add constraint storefront_hero_highlight_hex_check
+      check (hero_highlight ~ '^#[0-9A-Fa-f]{6}$');
+  end if;
+end
+$$;
 alter table public.storefront_settings drop column if exists promo_code;
 alter table public.storefront_settings drop column if exists promo_percent;
 alter table public.storefront_settings enable row level security;

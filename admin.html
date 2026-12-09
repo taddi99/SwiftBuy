@@ -33,6 +33,7 @@
       <button class="admin-tab" data-tab="reviews">Reviews</button>
       <button class="admin-tab" data-tab="storefront">Storefront</button>
       <button class="admin-tab" data-tab="records">Records</button>
+      <button class="admin-tab" data-tab="roles" id="adminRolesTab" hidden>Admin roles</button>
     </nav>
 
     <section class="admin-view active" id="customersView">
@@ -130,6 +131,15 @@
       <section class="admin-panel">
         <div class="admin-panel-heading"><h2>Homepage banner</h2></div>
         <p class="admin-help">Edit the announcement, headline, and messages shown in the homepage hero. Saving updates the storefront banner for visitors.</p>
+        <div class="hero storefront-banner-preview" id="storefrontBannerPreview" aria-label="Live storefront banner preview">
+          <div class="hero-copy">
+            <span class="sale-tag" id="previewSaleTag">✧ SPRING SALE · ENDS SUNDAY</span>
+            <h2><span id="previewHeadlineFirst">Everything you love,</span><br><span id="previewHeadlineSecond">delivered</span> <span id="previewHeadlineHighlight">fast.</span></h2>
+            <p id="previewDescription"></p>
+            <div class="hero-actions"><button class="shop-sale" id="previewCta" type="button"></button></div>
+            <div class="hero-notes"><span id="previewNoteOne"></span><span id="previewNoteTwo"></span></div>
+          </div>
+        </div>
         <form id="storefrontForm" class="product-admin-form">
           <label>Sale badge<input name="sale_tag" required maxlength="100"></label>
           <div class="row"><label>Headline line 1<input name="headline_first" required maxlength="80"></label><label>Headline line 2<input name="headline_second" required maxlength="80"></label></div>
@@ -137,10 +147,43 @@
           <label>Description<textarea name="description" rows="3" required maxlength="300"></textarea></label>
           <label>Shop button label<input name="cta_label" required maxlength="40"></label>
           <div class="row"><label>Banner note 1<input name="note_one" required maxlength="80"></label><label>Banner note 2<input name="note_two" required maxlength="80"></label></div>
+          <div class="row hero-color-inputs">
+            <label>Banner background<input name="hero_background" type="color" aria-label="Banner background color"></label>
+            <label>Accent color<input name="hero_accent" type="color" aria-label="Banner accent color"></label>
+            <label>Headline highlight<input name="hero_highlight" type="color" aria-label="Headline highlight color"></label>
+          </div>
           <p class="form-message" id="storefrontMessage" role="status" aria-live="polite"></p>
           <div class="admin-form-actions"><button class="checkout-button" type="submit">Save homepage banner</button></div>
         </form>
       </section>
+    </section>
+
+    <section class="admin-view" id="rolesView">
+      <div class="admin-panel">
+        <div class="admin-panel-heading"><h2>Admin roles</h2></div>
+        <p class="admin-help">Only tadiwachirinda2@gmail.com can manage admin roles. Confirm that account's password to unlock this section.</p>
+        <div class="admin-role-lock" id="adminRoleLock">
+          <form id="adminRoleUnlockForm">
+            <label for="adminRolePassword">Super admin password</label>
+            <input id="adminRolePassword" type="password" autocomplete="current-password" required>
+            <p class="admin-role-message" id="adminRoleUnlockMessage" role="status" aria-live="polite"></p>
+            <button class="checkout-button" type="submit">Unlock admin roles</button>
+          </form>
+        </div>
+        <div id="adminRoleControls" hidden>
+          <div class="admin-panel-heading">
+            <h3>Current administrators</h3>
+            <button class="secondary-button" id="lockAdminRoles" type="button">Lock section</button>
+          </div>
+          <form id="addAdminRoleForm" class="product-admin-form">
+            <label for="newAdminEmail">Add an existing user by email</label>
+            <input id="newAdminEmail" name="email" type="email" autocomplete="off" required>
+            <p class="admin-role-message" id="adminRoleMessage" role="status" aria-live="polite"></p>
+            <div class="admin-form-actions"><button class="checkout-button" type="submit">Grant admin role</button></div>
+          </form>
+          <div class="table-scroll admin-role-list"><table><thead><tr><th>Name</th><th>Email</th><th>Actions</th></tr></thead><tbody id="adminRoleRows"></tbody></table></div>
+        </div>
+      </div>
     </section>
 
     <section class="admin-view" id="recordsView">

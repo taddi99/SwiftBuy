@@ -27,19 +27,19 @@ a{color:inherit;text-decoration:none}
 .category-nav{min-height:44px;display:flex;align-items:center;gap:9px}
 .category-link{height:32px;padding:0 16px;border:0;border-radius:999px;background:transparent;font-size:14px;font-weight:600}
 .category-link:hover,.category-link.active{background:#1a1512;color:#fff}
-.hero{min-height:423px;margin:20px auto 16px;padding:44px 40px;display:grid;grid-template-columns:1.35fr .9fr;align-items:center;gap:28px;overflow:hidden;border-radius:28px;background:radial-gradient(ellipse at 94% 13%,rgba(255,74,36,.68),transparent 17%),radial-gradient(ellipse at 87% 90%,rgba(255,194,44,.5),transparent 10%),#171411;color:#fff}
+.hero{--hero-background:#171411;--hero-accent:#ff4a24;--hero-highlight:#ffc928;min-height:423px;margin:20px auto 16px;padding:44px 40px;display:grid;grid-template-columns:1.35fr .9fr;align-items:center;gap:28px;overflow:hidden;border-radius:28px;background:radial-gradient(ellipse at 94% 13%,color-mix(in srgb,var(--hero-accent) 68%,transparent),transparent 17%),radial-gradient(ellipse at 87% 90%,color-mix(in srgb,var(--hero-highlight) 50%,transparent),transparent 10%),var(--hero-background);color:#fff}
 .hero-copy{position:relative;z-index:1}
 .sale-tag{display:inline-flex;align-items:center;padding:5px 12px;border-radius:999px;background:#3d3936;color:#fff;font-size:11px;font-weight:800}
 .hero h1{margin:17px 0 15px;font-family:"Playfair Display",Georgia,serif;font-size:clamp(38px,5vw,62px);line-height:.98;letter-spacing:-2.2px}
-.hero h1 span{color:#ffc928}
+.hero h1 span{color:var(--hero-highlight)}
 .hero-copy>p{margin:0;color:#e8e4df;font-size:16px;line-height:1.6}
 .hero-actions{display:flex;align-items:center;gap:12px;margin-top:20px}
-.shop-sale{min-height:47px;padding:0 22px;border:0;border-radius:999px;background:#ff4a24;color:#fff;font-weight:800}
+.shop-sale{min-height:47px;padding:0 22px;border:0;border-radius:999px;background:var(--hero-accent);color:#fff;font-weight:800}
 .shop-sale span{font-size:18px}
 .hero-notes{display:flex;gap:16px;margin-top:18px;color:#d4cec6;font-size:12px}
 .featured-deal{min-height:250px;padding:16px;border-radius:22px;background:#fff;color:#171411;box-shadow:0 18px 48px rgba(0,0,0,.13)}
 .deal-top{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
-.deal-label{margin:0 0 4px;color:#ff4a24;font-size:11px;font-weight:800;letter-spacing:.07em}
+.deal-label{margin:0 0 4px;color:var(--hero-accent,#ff4a24);font-size:11px;font-weight:800;letter-spacing:.07em}
 .deal-title{margin:0;font-family:"Playfair Display",Georgia,serif;font-size:22px;line-height:1.2}
 .deal-image{width:82px;height:78px;flex:0 0 82px;object-fit:cover;border-radius:14px;background:#f5eee7}
 .deal-rating{margin:7px 0 15px;color:#818181;font-size:13px}
@@ -314,6 +314,19 @@ a{color:inherit;text-decoration:none}
 .product-admin-form input:focus,.product-admin-form select:focus,.product-admin-form textarea:focus{outline:2px solid rgba(255,74,36,.2);border-color:#ff4a24}
 .discount-preview{margin:0;padding:11px 13px;border:1px solid #f1dfd2;border-radius:10px;background:#fff8f1;color:#6b5445;font-size:13px;font-weight:600}
 .admin-view#storefrontView .admin-panel{max-width:900px;padding:24px;border:1px solid #443a32;border-radius:18px;background:radial-gradient(ellipse at 94% 13%,rgba(255,74,36,.42),transparent 20%),radial-gradient(ellipse at 87% 90%,rgba(255,194,44,.2),transparent 14%),#171411;color:#fff;box-shadow:0 12px 30px rgba(41,29,17,.16)}
+#storefrontBannerPreview{min-height:0;margin:16px 0 24px;padding:26px;grid-template-columns:1fr}
+#storefrontBannerPreview h2{margin:12px 0;color:#fff;font-family:"Playfair Display",Georgia,serif;font-size:clamp(28px,4vw,42px);line-height:1.05}
+#storefrontBannerPreview .hero-copy>p{max-width:620px}
+#storefrontBannerPreview .shop-sale{min-height:40px;padding-inline:16px}
+.hero-color-inputs label{display:flex!important;align-items:center;gap:10px}
+.hero-color-inputs input[type="color"]{width:48px!important;height:38px;min-height:38px!important;margin:0!important;padding:3px!important}
+.admin-role-lock{max-width:540px}
+.admin-role-lock form{display:grid;gap:12px}
+.admin-role-lock label{display:grid;gap:6px;color:#554d45;font-size:13px;font-weight:700}
+.admin-role-lock input{min-height:42px;padding:9px 12px;border:1px solid #e6dbcf;border-radius:10px;background:#fff;color:#1a1512}
+.admin-role-message{min-height:18px;margin:0;color:#a52a1c;font-size:13px}
+.admin-role-list{margin-top:20px}
+.admin-role-list td{overflow-wrap:anywhere}
 .admin-view#storefrontView .admin-panel h2{color:#fff}
 .admin-view#storefrontView .admin-help{color:#d4cec6}
 .admin-view#storefrontView .product-admin-form label{color:#f5eee6}
@@ -446,6 +459,8 @@ a{color:inherit;text-decoration:none}
 }
 .admin-page .admin-panel{color:#1A1512}
 .admin-page .admin-view#storefrontView .admin-panel{color:#1A1512}
+.admin-page #storefrontBannerPreview{border:0;border-radius:22px;background:radial-gradient(ellipse at 94% 13%,color-mix(in srgb,var(--hero-accent) 68%,transparent),transparent 17%),radial-gradient(ellipse at 87% 90%,color-mix(in srgb,var(--hero-highlight) 50%,transparent),transparent 10%),var(--hero-background);color:#FFFFFF}
+.admin-page #storefrontBannerPreview h2{color:#FFFFFF}
 .admin-page .admin-view#storefrontView .admin-panel h2{color:#1A1512}
 .admin-page .admin-view#storefrontView .admin-help{color:#7A736C}
 .admin-page .admin-bulk-bar>span,.admin-page .customer-edit-form label{color:#7A736C}
