@@ -243,12 +243,16 @@ async function dbGetMyOrders(){
   const orderIds = orders.map(order => order.id);
   const items = [];
   for(let offset=0;offset<orderIds.length;offset+=500){
-    const { data, error } = await supabaseClient.from('order_items')
-      .select('id,order_id,product_name,product_image_url,unit_price,qty')
-      .in('order_id',orderIds.slice(offset,offset+500))
-      .order('id');
-    if(error) throw error;
-    items.push(...(data||[]));
+    for(let itemOffset=0;;itemOffset+=1000){
+      const { data, error } = await supabaseClient.from('order_items')
+        .select('id,order_id,product_name,product_image_url,unit_price,qty')
+        .in('order_id',orderIds.slice(offset,offset+500))
+        .order('id')
+        .range(itemOffset,itemOffset+999);
+      if(error) throw error;
+      items.push(...(data||[]));
+      if(!data || data.length<1000) break;
+    }
   }
   const itemsByOrder = new Map();
   items.forEach(item => {

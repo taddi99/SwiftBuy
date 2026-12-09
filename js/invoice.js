@@ -72,7 +72,7 @@ function invoiceMarkup(order, items, payments, isAdmin, statusHistory, adminWhat
     const event = (statusHistory || []).find(entry => entry.status === step.status ||
       (step.status === 'confirmed' && ['processing','paid'].includes(entry.status)));
     const date = event?.changed_at || step.date;
-    const complete = currentStatus !== 'cancelled' && index <= Math.max(currentIndex,0);
+    const complete = currentStatus === 'cancelled' ? index === 0 : index <= Math.max(currentIndex,0);
     return `<li class="timeline-step${complete ? ' complete' : ''}${step.status === currentStatus ? ' current' : ''}"><span class="timeline-marker" aria-hidden="true"></span><span><b>${step.label}</b>${date ? `<small>${invoiceEscape(invoiceShortDate(date))}</small>` : ''}</span></li>`;
   }).join('');
   const ecocashReference = payments.find(payment =>
