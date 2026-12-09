@@ -768,7 +768,9 @@ async function unlockAdminRoles(event){
     message.textContent = '';
   }catch(error){
     console.error('Could not unlock admin role management:',error);
-    message.textContent = 'Could not unlock admin roles: ' + error.message;
+    message.textContent = error.message === 'Super admin access required.'
+      ? 'Password was accepted, but Supabase needs the updated admin setup. Run sql/supabase-admin-setup.sql in the SQL Editor, reload, and try again.'
+      : 'Could not unlock admin roles: ' + error.message;
   }finally{ button.disabled = false; }
 }
 

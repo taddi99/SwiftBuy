@@ -35,9 +35,13 @@ as $$
     from auth.users
     where id = (select auth.uid())
       and lower(email) = 'tadiwachirinda2@gmail.com'
-      and (select auth.jwt() -> 'amr') @> '[{"method":"password"}]'::jsonb
-      and (select auth.jwt() ->> 'auth_time')::bigint >=
-          extract(epoch from now())::bigint - 600
+      and exists (
+        select 1
+        from jsonb_array_elements(coalesce((select auth.jwt() -> 'amr'),'[]'::jsonb)) as auth_methods(method)
+        where auth_methods.method ->> 'method' = 'password'
+          and (auth_methods.method ->> 'timestamp')::bigint >=
+              extract(epoch from now())::bigint - 600
+      )
   );
 $$;
 revoke all on function public.is_store_super_admin() from public, anon, authenticated;
