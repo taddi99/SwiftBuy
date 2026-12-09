@@ -61,5 +61,6 @@ window.buildOrderInvoiceUrl = function(order, hash=''){
     const query = new URLSearchParams({order_number:orderNumber});
     return new URL(`invoice.html?${query}`,window.location.href).href + hash;
   }
-  return `${window.location.origin}/orders/${encodeURIComponent(orderNumber)}${hash}`;
+  const query = new URLSearchParams({order_number:orderNumber});
+  return `${window.location.origin}/invoice?${query}${hash}`;
 };

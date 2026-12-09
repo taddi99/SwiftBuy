@@ -4,6 +4,6 @@
   "outputDirectory": ".",
   "cleanUrls": true,
   "rewrites": [
-    { "source": "/orders/:orderNumber", "destination": "/invoice.html" }
+    { "source": "/orders/:orderNumber", "destination": "/invoice.html?order_number=:orderNumber" }
   ]
 }
