@@ -6,6 +6,11 @@ let pendingCheckout = false;
 let accountDisplayName = '';
 let currentInvoice = null;
 let authMode = 'login';
+let customerOrders = [];
+let customerOrdersLoaded = false;
+let customerOrdersLoading = false;
+let customerOrdersError = '';
+let customerOrderStatusFilter = 'all';
 let storefrontSettings = {...DEFAULT_STOREFRONT_SETTINGS};
 let reviewSummaries = new Map();
 let reviewSummariesReady = true;
@@ -451,6 +456,131 @@ function prepareStandardModal(){
   $('#modalContent').hidden = false;
 }
 
+function accountMarkup(profile,avatarUrl){
+  const savedAddress = [profile?.address,profile?.city].filter(Boolean).map(escapeHtml).join(', ');
+  return `<h1>My Account</h1>
+    <nav class="account-tabs" role="tablist" aria-label="Account sections">
+      <button class="account-tab active" type="button" role="tab" aria-selected="true" data-account-tab="profile">My Profile</button>
+      <button class="account-tab" type="button" role="tab" aria-selected="false" data-account-tab="orders">My Orders</button>
+      <button class="account-tab" type="button" role="tab" aria-selected="false" data-account-tab="addresses">My Addresses</button>
+    </nav>
+    <section class="account-tab-panel" role="tabpanel" data-account-panel="profile">
+      <div class="account-profile"><img class="profile-avatar" src="${escapeHtml(avatarUrl)}" alt="Profile photo" ${avatarUrl ? '' : 'hidden'} onerror="this.hidden=true"><p><b>${escapeHtml(profile?.full_name || supabaseUser.user_metadata?.full_name || supabaseUser.email)}</b><br><span class="muted">${escapeHtml(supabaseUser.email)}</span></p></div>
+      <form class="profile-photo-form" onsubmit="uploadProfilePhoto(event)"><label for="profilePhoto">Profile picture</label><input id="profilePhoto" name="photo" type="file" accept="image/*" required><p class="form-message" id="profilePhotoMessage" role="status"></p><button class="checkout-button" type="submit">Save picture</button></form>
+    </section>
+    <section class="account-tab-panel" role="tabpanel" data-account-panel="orders" hidden>
+      <div class="my-orders-toolbar">
+        <input id="myOrdersSearch" type="search" placeholder="Search order number or product" aria-label="Search my orders">
+        <div class="admin-filter-buttons" role="group" aria-label="Filter my orders">
+          <button class="admin-filter-button active" type="button" data-my-order-filter="all">All</button>
+          <button class="admin-filter-button" type="button" data-my-order-filter="pending">Pending</button>
+          <button class="admin-filter-button" type="button" data-my-order-filter="delivered">Delivered</button>
+          <button class="admin-filter-button" type="button" data-my-order-filter="cancelled">Cancelled</button>
+        </div>
+      </div>
+      <p class="my-orders-message" id="myOrdersMessage" role="status" aria-live="polite">Your orders will appear here.</p>
+      <div class="my-orders-list" id="myOrdersList"></div>
+    </section>
+    <section class="account-tab-panel" role="tabpanel" data-account-panel="addresses" hidden>
+      <h2>My Addresses</h2>
+      <article class="saved-address-card"><h3>Delivery address</h3>${savedAddress
+        ? `<p>${savedAddress}</p><p>${escapeHtml(profile?.phone || '')}</p>`
+        : '<p>No saved delivery address yet. Your address will be added when you place an order.</p>'}</article>
+    </section>
+    <div class="account-actions">${isStoreAdmin ? '<a class="checkout-button admin-account-link" href="admin.html">Go to Admin Dashboard →</a>' : ''}<button class="footer-account" onclick="signOut().catch(error=>alert(error.message))">Log Out</button></div>`;
+}
+
+function setAccountTab(tab){
+  const selectedTab = document.querySelector(`[data-account-tab="${tab}"]`);
+  if(!selectedTab) return;
+  document.querySelectorAll('[data-account-tab]').forEach(button => {
+    const active = button === selectedTab;
+    button.classList.toggle('active',active);
+    button.setAttribute('aria-selected',String(active));
+  });
+  document.querySelectorAll('[data-account-panel]').forEach(panel => {
+    panel.hidden = panel.dataset.accountPanel !== tab;
+  });
+  if(tab === 'orders' && !customerOrdersLoaded && !customerOrdersLoading) loadCustomerOrders();
+}
+
+function customerOrderDate(value){
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? '—' : date.toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric'});
+}
+
+function renderCustomerOrders(){
+  const message = document.getElementById('myOrdersMessage');
+  const list = document.getElementById('myOrdersList');
+  if(!message || !list) return;
+  if(customerOrdersLoading){
+    message.textContent = 'Loading your orders…';
+    list.innerHTML = '';
+    return;
+  }
+  if(customerOrdersError){
+    message.textContent = customerOrdersError;
+    list.innerHTML = '<button class="secondary-button" type="button" onclick="loadCustomerOrders()">Try again</button>';
+    return;
+  }
+  const query = (document.getElementById('myOrdersSearch')?.value || '').trim().toLowerCase();
+  const orders = customerOrders.filter(order => {
+    const status = String(order.status || 'pending').toLowerCase();
+    const normalizedStatus = status === 'processing' || status === 'paid' ? 'confirmed' : status;
+    const haystack = [order.order_number,...(order.items||[]).map(item => item.product_name)].join(' ').toLowerCase();
+    const statusMatches = customerOrderStatusFilter === 'all' ||
+      (customerOrderStatusFilter === 'pending' ? ['pending','confirmed','processing','paid','shipped'].includes(status) : status === customerOrderStatusFilter);
+    return statusMatches && (!query || haystack.includes(query));
+  });
+  message.textContent = customerOrders.length
+    ? `${orders.length} of ${customerOrders.length} orders`
+    : '';
+  if(!customerOrders.length){
+    message.textContent = 'You have no orders yet.';
+    list.innerHTML = '<div class="my-orders-empty"><button class="checkout-button" type="button" onclick="closeModal();document.getElementById(\\'shop\\').scrollIntoView({behavior:\\'smooth\\'})">Shop Now</button></div>';
+    return;
+  }
+  if(!orders.length){
+    list.innerHTML = '<p class="my-orders-empty">No orders match your search or filter.</p>';
+    return;
+  }
+  list.innerHTML = orders.map(order => {
+    const items = order.items || [];
+    const itemCount = items.reduce((count,item) => count + (Number(item.qty)||0),0);
+    const itemSummary = items.map(item => `${escapeHtml(item.product_name)} ×${Number(item.qty)||0}`).join(', ');
+    const firstImage = items.find(item => item.product_image_url)?.product_image_url;
+    const normalizedStatus = String(order.status || 'pending').toLowerCase().replace(/[^a-z0-9-]/g,'');
+    const invoiceUrl = window.buildOrderInvoiceUrl(order);
+    return `<article class="my-order-card">
+      ${firstImage ? `<img class="my-order-image" src="${escapeHtml(firstImage)}" alt="${escapeHtml(items[0]?.product_name || 'Order item')}" loading="lazy">` : '<div class="my-order-image my-order-image-empty" aria-hidden="true">SB</div>'}
+      <div class="my-order-details">
+        <div class="my-order-heading"><h3>${escapeHtml(order.order_number)}</h3><span class="my-order-status status-${normalizedStatus}">${escapeHtml(String(order.status || 'Pending').replace(/_/g,' '))}</span></div>
+        <p class="my-order-meta">${customerOrderDate(order.created_at)} · ${itemCount} ${itemCount === 1 ? 'item' : 'items'}</p>
+        <p class="my-order-items">${itemSummary || 'No item details available'}</p>
+        <p class="my-order-meta">Payment: ${escapeHtml(order.payment_method || '—')}</p>
+        <div class="my-order-bottom"><strong>${money(order.total)}</strong><div class="my-order-actions"><a class="secondary-button" href="${escapeHtml(invoiceUrl)}#invoice" target="_blank" rel="noopener noreferrer">View Invoice</a><a class="checkout-button" href="${escapeHtml(invoiceUrl)}#order-details" target="_blank" rel="noopener noreferrer">View Order</a></div></div>
+      </div>
+    </article>`;
+  }).join('');
+}
+
+async function loadCustomerOrders(){
+  if(customerOrdersLoading || !supabaseUser) return;
+  customerOrdersLoading = true;
+  customerOrdersError = '';
+  renderCustomerOrders();
+  try{
+    customerOrders = (await dbGetMyOrders()).filter(order => String(order.user_id) === String(supabaseUser.id));
+    customerOrdersLoaded = true;
+  }catch(error){
+    console.error('Could not load customer orders:',error);
+    customerOrdersError = 'Could not load your orders: ' + error.message;
+  }finally{
+    customerOrdersLoading = false;
+    renderCustomerOrders();
+  }
+}
+
 async function showAuth(mode='login'){
   if(!supabaseUser) authMode = mode;
   let profile = null;
@@ -465,7 +595,7 @@ async function showAuth(mode='login'){
   const content = !useSupabase
     ? '<h1>Welcome Back</h1><p class="auth-subtitle">Sign in to continue to SwiftBuy</p><p class="form-message auth-message">Supabase is not connected. Check <b>.env.local</b> and start the app with <code>node server.js</code>.</p>'
     : supabaseUser
-    ? `<h1>My Account</h1><div class="account-profile"><img class="profile-avatar" src="${escapeHtml(avatarUrl)}" alt="Profile photo" ${avatarUrl ? '' : 'hidden'} onerror="this.hidden=true"><p><b>${escapeHtml(profile?.full_name || supabaseUser.user_metadata?.full_name || supabaseUser.email)}</b><br><span class="muted">${escapeHtml(supabaseUser.email)}</span></p></div><form class="profile-photo-form" onsubmit="uploadProfilePhoto(event)"><label for="profilePhoto">Profile picture</label><input id="profilePhoto" name="photo" type="file" accept="image/*" required><p class="form-message" id="profilePhotoMessage" role="status"></p><button class="checkout-button" type="submit">Save picture</button></form>${isStoreAdmin ? '<a class="checkout-button admin-account-link" href="admin.html">Go to Admin Dashboard →</a>' : ''}<button class="footer-account" onclick="signOut().catch(error=>alert(error.message))">Log Out</button>`
+    ? accountMarkup(profile,avatarUrl)
     : authMode === 'recovery'
     ? `<h1>Reset your password</h1><p class="auth-subtitle">Enter your email and we'll send you a password reset link.</p><form class="auth-form" onsubmit="requestPasswordReset(event)"><label>Email<input name="email" type="email" autocomplete="email" placeholder="you@example.com" required></label><p class="form-message auth-message" id="authMessage" role="status" aria-live="polite"></p><button class="auth-submit" type="submit">Send reset link</button></form><p class="auth-switch">Remembered your password? <button type="button" onclick="showAuth('login')">Back to login</button></p>`
     : authMode === 'signup'
