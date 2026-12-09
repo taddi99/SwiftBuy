@@ -133,12 +133,13 @@
         <p class="admin-help">Edit the announcement, headline, and messages shown in the homepage hero. Saving updates the storefront banner for visitors.</p>
         <div class="hero storefront-banner-preview" id="storefrontBannerPreview" aria-label="Live storefront banner preview">
           <div class="hero-copy">
-            <span class="sale-tag" id="previewSaleTag">✧ SPRING SALE · ENDS SUNDAY</span>
-            <h2><span id="previewHeadlineFirst">Everything you love,</span><br><span id="previewHeadlineSecond">delivered</span> <span id="previewHeadlineHighlight">fast.</span></h2>
-            <p id="previewDescription"></p>
-            <div class="hero-actions"><button class="shop-sale" id="previewCta" type="button"></button></div>
-            <div class="hero-notes"><span id="previewNoteOne"></span><span id="previewNoteTwo"></span></div>
+            <span class="sale-tag preview-editable" id="previewSaleTag" data-preview-field="sale_tag" data-preview-label="Sale badge" role="button" tabindex="0" aria-label="Edit sale badge">✧ SPRING SALE · ENDS SUNDAY</span>
+            <h2><span class="preview-editable" id="previewHeadlineFirst" data-preview-field="headline_first" data-preview-label="Headline line 1" role="button" tabindex="0" aria-label="Edit headline line 1">Everything you love,</span><br><span class="preview-editable" id="previewHeadlineSecond" data-preview-field="headline_second" data-preview-label="Headline line 2" role="button" tabindex="0" aria-label="Edit headline line 2">delivered</span> <span class="preview-editable" id="previewHeadlineHighlight" data-preview-field="headline_highlight" data-preview-label="Highlighted headline text" role="button" tabindex="0" aria-label="Edit highlighted headline text">fast.</span></h2>
+            <p class="preview-editable" id="previewDescription" data-preview-field="description" data-preview-label="Description" role="button" tabindex="0" aria-label="Edit description"></p>
+            <div class="hero-actions"><button class="shop-sale preview-editable" id="previewCta" data-preview-field="cta_label" data-preview-label="Button text" type="button"></button></div>
+            <div class="hero-notes"><span class="preview-editable" id="previewNoteOne" data-preview-field="note_one" data-preview-label="Footer left text" role="button" tabindex="0" aria-label="Edit footer left text"></span><span class="preview-editable" id="previewNoteTwo" data-preview-field="note_two" data-preview-label="Footer right text" role="button" tabindex="0" aria-label="Edit footer right text"></span></div>
           </div>
+          <span class="preview-editing-label" id="previewEditingLabel" hidden></span>
         </div>
         <form id="storefrontForm" class="product-admin-form">
           <label>Sale badge<input name="sale_tag" required maxlength="100"></label>

@@ -15,6 +15,8 @@ let productCategoryFilter = 'all';
 let selectedOrderIds = new Set();
 let adminToastTimer = null;
 let adminRolesUnlocked = false;
+let activeBannerPreviewField = null;
+let bannerPreviewPulseTimer = null;
 
 const adminStatus = document.getElementById('adminStatus');
 const productForm = document.getElementById('productForm');
@@ -524,10 +526,62 @@ function renderBannerPreview(){
   document.getElementById('previewCta').textContent = value('cta_label') || '';
   document.getElementById('previewNoteOne').textContent = `◷  ${value('note_one') || ''}`;
   document.getElementById('previewNoteTwo').textContent = `♧  ${value('note_two') || ''}`;
+  positionBannerPreviewLabel();
 }
 
 function validAdminHeroColor(value,fallback){
   return /^#[\da-f]{6}$/i.test(String(value || '')) ? value : fallback;
+}
+
+function getBannerPreviewField(field){
+  return [...document.querySelectorAll('#storefrontBannerPreview [data-preview-field]')]
+    .find(element => element.dataset.previewField === field) || null;
+}
+
+function positionBannerPreviewLabel(){
+  if(!activeBannerPreviewField) return;
+  const preview = document.getElementById('storefrontBannerPreview');
+  const element = getBannerPreviewField(activeBannerPreviewField);
+  const label = document.getElementById('previewEditingLabel');
+  if(!element || label.hidden) return;
+  const previewRect = preview.getBoundingClientRect();
+  const elementRect = element.getBoundingClientRect();
+  const labelWidth = label.offsetWidth;
+  const labelHeight = label.offsetHeight;
+  label.style.left = `${Math.max(4,Math.min(elementRect.left - previewRect.left,previewRect.width - labelWidth - 4))}px`;
+  label.style.top = `${Math.max(4,elementRect.top - previewRect.top - labelHeight - 8)}px`;
+}
+
+function clearBannerPreviewEditing(){
+  clearTimeout(bannerPreviewPulseTimer);
+  document.querySelectorAll('#storefrontBannerPreview .preview-editable.is-editing')
+    .forEach(element => element.classList.remove('is-editing','is-preview-pulsing'));
+  storefrontForm.querySelectorAll('.storefront-field-active')
+    .forEach(input => input.classList.remove('storefront-field-active'));
+  document.getElementById('previewEditingLabel').hidden = true;
+  activeBannerPreviewField = null;
+}
+
+function focusBannerPreviewField(field){
+  const input = storefrontForm.elements[field];
+  if(!input || !input.matches('input,textarea')) return;
+  input.scrollIntoView({behavior:'smooth',block:'center'});
+  input.focus({preventScroll:true});
+}
+
+function setBannerPreviewEditing(field){
+  clearBannerPreviewEditing();
+  const input = storefrontForm.elements[field];
+  const previewElement = getBannerPreviewField(field);
+  if(!input || !previewElement) return;
+  activeBannerPreviewField = field;
+  input.classList.add('storefront-field-active');
+  previewElement.classList.add('is-editing','is-preview-pulsing');
+  const label = document.getElementById('previewEditingLabel');
+  label.textContent = `Editing: ${previewElement.dataset.previewLabel}`;
+  label.hidden = false;
+  positionBannerPreviewLabel();
+  bannerPreviewPulseTimer = setTimeout(() => previewElement.classList.remove('is-preview-pulsing'),1000);
 }
 
 function openProductForm(product=null){
@@ -708,6 +762,24 @@ function attachAdminHandlers(){
   productForm.elements.old_price.addEventListener('input',updateProductDiscountPreview);
   storefrontForm.addEventListener('submit',saveStorefrontSettings);
   storefrontForm.addEventListener('input',renderBannerPreview);
+  storefrontForm.addEventListener('focusin',event => {
+    const field = event.target.name;
+    if(getBannerPreviewField(field)) setBannerPreviewEditing(field);
+    else clearBannerPreviewEditing();
+  });
+  storefrontForm.addEventListener('focusout',clearBannerPreviewEditing);
+  document.getElementById('storefrontBannerPreview').addEventListener('click',event => {
+    const previewField = event.target.closest('[data-preview-field]');
+    if(previewField) focusBannerPreviewField(previewField.dataset.previewField);
+  });
+  document.getElementById('storefrontBannerPreview').addEventListener('keydown',event => {
+    const previewField = event.target.closest('[data-preview-field][role="button"]');
+    if(previewField && (event.key === 'Enter' || event.key === ' ')){
+      event.preventDefault();
+      focusBannerPreviewField(previewField.dataset.previewField);
+    }
+  });
+  window.addEventListener('resize',positionBannerPreviewLabel);
   document.getElementById('adminRoleUnlockForm').addEventListener('submit',unlockAdminRoles);
   document.getElementById('addAdminRoleForm').addEventListener('submit',addAdminRole);
   document.getElementById('lockAdminRoles').addEventListener('click',lockAdminRoles);
@@ -735,6 +807,7 @@ async function saveStorefrontSettings(event){
   try{
     const savedSettings = await dbAdminSaveStorefrontSettings(settings);
     Object.keys(DEFAULT_STOREFRONT_SETTINGS).forEach(key => { storefrontForm.elements[key].value = savedSettings[key]; });
+    renderBannerPreview();
     message.textContent = 'Homepage banner saved.';
   }catch(error){
     console.error('Could not save homepage banner settings:',error);
