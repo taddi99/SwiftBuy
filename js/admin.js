@@ -300,15 +300,15 @@ function renderOrders(){
     const statusChoices = [...new Set([...orderStatuses, ...(orderStatuses.includes(selectedStatus) ? [] : [selectedStatus])])];
     const nextStatus = selectedStatus === 'pending' ? 'confirmed' : selectedStatus === 'confirmed' ? 'shipped' : selectedStatus === 'shipped' ? 'delivered' : '';
     const nextLabel = nextStatus === 'confirmed' ? 'Confirm' : nextStatus === 'shipped' ? 'Mark Shipped' : nextStatus === 'delivered' ? 'Mark Delivered' : '';
-    const invoiceUrl = `${window.location.origin}/invoice?order_id=${Number(order.id)}`;
+    const invoiceUrl = window.buildOrderInvoiceUrl(order);
     const whatsappMessage = window.buildInvoiceWhatsAppMessage(order,items,invoiceUrl,adminMoney);
     const whatsappUrl = window.buildWhatsAppUrl(order.phone,whatsappMessage);
     return `<tr><td><input type="checkbox" data-order-select="${Number(order.id)}" aria-label="Select order ${adminHtml(order.order_number)}" ${selectedOrderIds.has(String(order.id)) ? 'checked' : ''}></td>
       <td><button class="table-link" data-order-detail="${Number(order.id)}">${adminHtml(order.order_number)}</button></td><td>${adminHtml(order.customer_name)}</td><td>${adminHtml(order.phone)}</td>
       <td>${items.map(item => `${adminHtml(item.product_name)} × ${Number(item.qty)}`).join(', ')}</td><td>${adminMoney(order.total)}</td>
       <td><select class="status-select" data-order-status="${Number(order.id)}" aria-label="Order status">${statusChoices.map(status => `<option value="${adminHtml(status)}" ${status === selectedStatus ? 'selected' : ''}>${adminHtml(orderStatusLabel(status))}</option>`).join('')}</select></td>
-      <td>${new Date(order.created_at).toLocaleDateString()}</td><td class="table-actions">${nextStatus ? `<button class="secondary-button" data-transition-order="${Number(order.id)}" data-transition-status="${nextStatus}">${nextLabel}</button>` : ''}<button class="secondary-button" data-order-detail="${Number(order.id)}">Details</button>${whatsappUrl ? `<a class="secondary-button" data-order-whatsapp href="${whatsappUrl}" target="_blank" rel="noopener noreferrer">Send Invoice via WhatsApp</a>` : '<span class="muted">No customer phone</span>'}<button class="danger-button" data-delete-order="${Number(order.id)}">Delete</button></td></tr>`;
-  }).join('') || '<tr><td colspan="9" class="table-empty">No orders found.</td></tr>';
+      <td>${new Date(order.created_at).toLocaleDateString()}</td><td><a class="secondary-button" href="${adminHtml(invoiceUrl)}" target="_blank" rel="noopener noreferrer">View Invoice</a></td><td class="table-actions">${nextStatus ? `<button class="secondary-button" data-transition-order="${Number(order.id)}" data-transition-status="${nextStatus}">${nextLabel}</button>` : ''}<button class="secondary-button" data-order-detail="${Number(order.id)}">Details</button>${whatsappUrl ? `<a class="secondary-button" data-order-whatsapp href="${whatsappUrl}" target="_blank" rel="noopener noreferrer">Send Invoice via WhatsApp</a>` : '<span class="muted">No customer phone</span>'}<button class="danger-button" data-delete-order="${Number(order.id)}">Delete</button></td></tr>`;
+  }).join('') || '<tr><td colspan="10" class="table-empty">No orders found.</td></tr>';
   renderOrderSelection();
 }
 
@@ -474,7 +474,7 @@ function renderOrderDetail(orderId){
   const items = itemsForOrder(order.id);
   const payments = adminPayments.filter(payment => Number(payment.order_id) === Number(order.id));
   const ecocashReference = payments.find(payment => payment.payment_method === 'Ecocash')?.reference || '—';
-  const invoiceUrl = `${window.location.origin}/invoice?order_id=${Number(order.id)}`;
+  const invoiceUrl = window.buildOrderInvoiceUrl(order);
   const whatsappUrl = window.buildWhatsAppUrl(order.phone,window.buildInvoiceWhatsAppMessage(order,items,invoiceUrl,adminMoney));
   document.getElementById('adminModalTitle').textContent = `Order ${order.order_number}`;
   document.getElementById('adminModalBody').innerHTML = `<div class="order-detail-grid">
@@ -494,7 +494,8 @@ function renderOrderDetail(orderId){
 
 function openOrderInvoice(orderId){
   if(!Number.isSafeInteger(Number(orderId)) || Number(orderId) < 1) return;
-  window.open(`invoice.html?order_id=${Number(orderId)}`, '_blank', 'noopener,noreferrer');
+  const order = adminOrders.find(row => Number(row.id) === Number(orderId));
+  if(order) window.open(window.buildOrderInvoiceUrl(order), '_blank', 'noopener,noreferrer');
 }
 function openOrderPrint(orderId){
   if(!Number.isSafeInteger(Number(orderId)) || Number(orderId) < 1) return;
@@ -1084,7 +1085,7 @@ function sendSelectedInvoices(){
   }
   let messageCount = 0;
   ordersWithPhones.forEach(order => {
-    const invoiceUrl = `${window.location.origin}/invoice?order_id=${Number(order.id)}`;
+    const invoiceUrl = window.buildOrderInvoiceUrl(order);
     const message = window.buildInvoiceWhatsAppMessage(order,itemsForOrder(order.id),invoiceUrl,adminMoney);
     const url = window.buildWhatsAppUrl(order.phone,message);
     if(url){

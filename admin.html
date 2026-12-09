@@ -65,7 +65,7 @@
           <button type="button" class="checkout-button" data-bulk-whatsapp>Send WhatsApp Invoice</button>
           <button type="button" class="secondary-button" data-clear-order-selection>Clear</button>
         </div>
-        <div class="table-scroll"><table><thead><tr><th><input id="orderSelectAll" type="checkbox" aria-label="Select all visible orders"></th><th>Order</th><th>Customer</th><th>Phone</th><th>Items</th><th>Total</th><th>Status</th><th>Date</th><th>Actions</th></tr></thead><tbody id="orderRows"></tbody></table></div>
+        <div class="table-scroll"><table><thead><tr><th><input id="orderSelectAll" type="checkbox" aria-label="Select all visible orders"></th><th>Order</th><th>Customer</th><th>Phone</th><th>Items</th><th>Total</th><th>Status</th><th>Date</th><th>Invoice</th><th>Actions</th></tr></thead><tbody id="orderRows"></tbody></table></div>
       </div>
     </section>
 
@@ -148,6 +148,7 @@
           <label>Description<textarea name="description" rows="3" required maxlength="300"></textarea></label>
           <label>Shop button label<input name="cta_label" required maxlength="40"></label>
           <div class="row"><label>Banner note 1<input name="note_one" required maxlength="80"></label><label>Banner note 2<input name="note_two" required maxlength="80"></label></div>
+          <label>Admin WhatsApp number (country code, digits only)<input name="admin_whatsapp_number" type="tel" inputmode="numeric" pattern="[0-9]{8,15}" maxlength="15" required></label>
           <div class="row hero-color-inputs">
             <label>Banner background<input name="hero_background" type="color" aria-label="Banner background color"></label>
             <label>Accent color<input name="hero_accent" type="color" aria-label="Banner accent color"></label>

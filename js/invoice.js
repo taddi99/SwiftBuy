@@ -13,6 +13,9 @@ const invoiceMoney = value => '$' + Number(value || 0).toFixed(2);
 const invoiceDate = value => new Date(value).toLocaleDateString(undefined, {
   year:'numeric', month:'long', day:'numeric'
 });
+const invoiceShortDate = value => value ? new Date(value).toLocaleDateString('en-GB', {
+  day:'2-digit', month:'short', year:'numeric'
+}) : '';
 const statusClass = value => String(value || 'pending').toLowerCase().replace(/[^a-z0-9-]/g, '');
 const statusLabel = value => String(value || 'pending').replace(/_/g, ' ').replace(/\b\w/g, char => char.toUpperCase());
 function setInvoiceState(message, type=''){
@@ -36,8 +39,8 @@ function signInRequired(){
   invoiceView.hidden = true;
 }
 
-function invoiceMarkup(order, items, payments, isAdmin){
-  const storeWhatsapp = window.SWIFTBUY_CONFIG?.whatsapp || STORE_CONTACT.whatsapp;
+function invoiceMarkup(order, items, payments, isAdmin, statusHistory, adminWhatsappNumber){
+  const storeWhatsapp = adminWhatsappNumber || window.SWIFTBUY_CONFIG?.whatsapp || STORE_CONTACT.whatsapp;
   const total = Math.max(0, Number(order.total) || 0);
   const subtotal = Math.max(0, Number(order.subtotal) || 0);
   const shipping = Math.max(0, Number(order.shipping) || 0);
@@ -50,12 +53,29 @@ function invoiceMarkup(order, items, payments, isAdmin){
   const paymentStatus = balanceDue < 0.005 ? 'paid' : 'unpaid';
   const invoiceNumber = order.invoice_number || order.order_number;
   const orderStatus = statusClass(order.status);
-  const invoiceUrl = `${window.location.origin}/invoice?order_id=${Number(order.id)}`;
-  const whatsappMessage = window.buildInvoiceWhatsAppMessage(order,items,invoiceUrl,invoiceMoney);
-  const sendWhatsappUrl = window.buildWhatsAppUrl(
-    isAdmin ? order.phone : storeWhatsapp,
-    whatsappMessage
-  );
+  const invoiceUrl = window.buildOrderInvoiceUrl(order);
+  const adminMessage = `Hi SwiftBuy, please resend my invoice. Order: ${order.order_number}, Invoice: ${invoiceNumber}, Total: ${invoiceMoney(total)}, Date: ${invoiceShortDate(order.created_at)}. Link: ${invoiceUrl}`;
+  const customerMessage = `Hi ${order.customer_name || 'Customer'}, here is your SwiftBuy invoice ${invoiceNumber} for order ${order.order_number}, total ${invoiceMoney(total)}. View or download your PDF invoice: ${invoiceUrl}`;
+  const adminWhatsappUrl = window.buildWhatsAppUrl(storeWhatsapp,adminMessage);
+  const customerWhatsappUrl = window.buildWhatsAppUrl(order.phone,customerMessage);
+  const timeline = [
+    {status:'pending',label:'Ordered',date:order.created_at},
+    {status:'confirmed',label:'Confirmed'},
+    {status:'shipped',label:'Shipped'},
+    {status:'delivered',label:'Delivered'}
+  ];
+  const rawStatus = String(order.status || 'pending').toLowerCase();
+  const currentStatus = ['processing','paid'].includes(rawStatus) ? 'confirmed' : rawStatus;
+  const currentIndex = timeline.findIndex(step => step.status === currentStatus);
+  const timelineMarkup = timeline.map((step,index) => {
+    const event = (statusHistory || []).find(entry => entry.status === step.status);
+    const date = event?.changed_at || step.date;
+    const complete = currentStatus !== 'cancelled' && index <= Math.max(currentIndex,0);
+    return `<li class="timeline-step${complete ? ' complete' : ''}${step.status === currentStatus ? ' current' : ''}"><span class="timeline-marker" aria-hidden="true"></span><span><b>${step.label}</b>${date ? `<small>${invoiceEscape(invoiceShortDate(date))}</small>` : ''}</span></li>`;
+  }).join('');
+  const ecocashReference = payments.find(payment =>
+    String(payment.payment_method || '').toLowerCase().includes('ecocash') && payment.reference
+  )?.reference;
   const itemsMarkup = items.map(item => {
     const quantity = Number(item.qty) || 0;
     const price = Number(item.unit_price) || 0;
@@ -103,6 +123,7 @@ function invoiceMarkup(order, items, payments, isAdmin){
     <section class="invoice-bottom">
       <div class="status-panel">
         <div class="status-line"><span>Payment Method</span><span>${invoiceEscape(order.payment_method || '—')} <b class="badge badge-${paymentStatus}">${paymentStatus.toUpperCase()}</b></span></div>
+        ${ecocashReference ? `<div class="status-line"><span>Ecocash code</span><b>${invoiceEscape(ecocashReference)}</b></div>` : ''}
         <div class="status-line"><span>Order Status</span><b class="badge badge-${orderStatus}">${invoiceEscape(statusLabel(order.status))}</b></div>
       </div>
       <div class="totals-box" aria-label="Invoice totals">
@@ -117,6 +138,12 @@ function invoiceMarkup(order, items, payments, isAdmin){
       </div>
     </section>
 
+    <section class="order-timeline" id="order-details" aria-label="Order status timeline">
+      <h2>Order status</h2>
+      <ol>${timelineMarkup}</ol>
+      ${currentStatus === 'cancelled' ? '<p class="timeline-cancelled">Order cancelled</p>' : ''}
+    </section>
+
     <footer class="invoice-footer">
       <p>Thank you for shopping with SwiftBuy!<br>Questions? WhatsApp us.</p>
       <p><a href="${window.buildWhatsAppUrl(storeWhatsapp,'Hello SwiftBuy, I have a question about my invoice.')}" target="_blank" rel="noopener noreferrer">+${invoiceEscape(storeWhatsapp)}</a><br><a href="mailto:${invoiceEscape(STORE_CONTACT.email)}">${invoiceEscape(STORE_CONTACT.email)}</a></p>
@@ -125,7 +152,9 @@ function invoiceMarkup(order, items, payments, isAdmin){
   <div class="invoice-actions">
     <button class="invoice-button" id="downloadInvoicePdf" type="button">Download PDF</button>
     <button class="invoice-button" id="printInvoice" type="button">Print Invoice</button>
-    ${sendWhatsappUrl ? `<a class="invoice-button" href="${sendWhatsappUrl}" target="_blank" rel="noopener noreferrer">Send Invoice via WhatsApp</a>` : '<button class="invoice-button" type="button" disabled title="WhatsApp number is unavailable">Send Invoice via WhatsApp</button>'}
+    ${isAdmin
+      ? customerWhatsappUrl ? `<a class="invoice-button" href="${invoiceEscape(customerWhatsappUrl)}" target="_blank" rel="noopener noreferrer">Send Invoice via WhatsApp</a>` : '<button class="invoice-button" type="button" disabled title="Customer WhatsApp number is unavailable">Send Invoice via WhatsApp</button>'
+      : `${adminWhatsappUrl ? `<a class="invoice-button" href="${invoiceEscape(adminWhatsappUrl)}" target="_blank" rel="noopener noreferrer">Resend to Admin on WhatsApp</a>` : '<button class="invoice-button" type="button" disabled title="Admin WhatsApp number is unavailable">Resend to Admin on WhatsApp</button>'}${customerWhatsappUrl ? `<a class="invoice-button" href="${invoiceEscape(customerWhatsappUrl)}" target="_blank" rel="noopener noreferrer">Send Invoice to My WhatsApp</a>` : '<button class="invoice-button" type="button" disabled title="Your WhatsApp number is unavailable">Send Invoice to My WhatsApp</button>'}`}
   </div>
   <p class="invoice-feedback" id="invoiceFeedback" role="status" aria-live="polite"></p>`;
 }
@@ -160,8 +189,21 @@ async function downloadInvoicePdf(){
 }
 
 async function loadInvoice(){
-  const rawOrderId = new URLSearchParams(window.location.search).get('order_id');
-  if(!rawOrderId || !/^[1-9]\d*$/.test(rawOrderId) || !Number.isSafeInteger(Number(rawOrderId))){
+  const params = new URLSearchParams(window.location.search);
+  const rawOrderId = params.get('order_id');
+  let rawOrderNumber = params.get('order_number');
+  const routeMatch = window.location.pathname.match(/^\/orders\/([^/]+)\/?$/);
+  if(routeMatch){
+    try{
+      rawOrderNumber = decodeURIComponent(routeMatch[1]);
+    }catch{
+      invoiceNotFound();
+      return;
+    }
+  }
+  const validOrderId = rawOrderId && /^[1-9]\d*$/.test(rawOrderId) && Number.isSafeInteger(Number(rawOrderId));
+  const validOrderNumber = rawOrderNumber && /^[a-z0-9-]{1,80}$/i.test(rawOrderNumber);
+  if(!validOrderId && !validOrderNumber){
     invoiceNotFound();
     return;
   }
@@ -180,9 +222,10 @@ async function loadInvoice(){
       return;
     }
 
-    const {data:order, error:orderError} = await client.from('orders')
-      .select('id,user_id,order_number,invoice_number,customer_name,email,phone,address,city,payment_method,subtotal,discount,shipping,total,credit_due,status,created_at')
-      .eq('id', Number(rawOrderId)).maybeSingle();
+    let orderQuery = client.from('orders')
+      .select('id,user_id,order_number,invoice_number,customer_name,email,phone,address,city,payment_method,subtotal,discount,shipping,total,credit_due,status,created_at');
+    orderQuery = validOrderId ? orderQuery.eq('id',Number(rawOrderId)) : orderQuery.eq('order_number',rawOrderNumber);
+    const {data:order, error:orderError} = await orderQuery.maybeSingle();
     if(orderError) throw orderError;
     if(!order){
       invoiceNotFound();
@@ -198,19 +241,28 @@ async function loadInvoice(){
       return;
     }
 
-    const [{data:items, error:itemError}, {data:payments, error:paymentError}] = await Promise.all([
+    const [{data:items, error:itemError}, {data:payments, error:paymentError},
+      {data:statusHistory, error:historyError}, {data:storeSettings, error:settingsError}] = await Promise.all([
       client.from('order_items').select('product_name,unit_price,qty').eq('order_id', order.id).order('id'),
-      client.from('payments').select('payment_method,amount,status').eq('order_id', order.id).order('id')
+      client.from('payments').select('payment_method,amount,status,reference,created_at').eq('order_id', order.id).order('id'),
+      client.from('order_status_history').select('status,changed_at').eq('order_id',order.id).order('id'),
+      client.from('storefront_settings').select('admin_whatsapp_number').eq('id',true).maybeSingle()
     ]);
     if(itemError) throw itemError;
     if(paymentError) throw paymentError;
+    if(historyError) throw historyError;
+    if(settingsError) throw settingsError;
 
     document.title = `Invoice ${order.invoice_number || order.order_number} | SwiftBuy`;
-    invoiceView.innerHTML = invoiceMarkup(order, items || [], payments || [], isAdmin);
+    invoiceView.innerHTML = invoiceMarkup(order, items || [], payments || [], isAdmin, statusHistory || [],
+      storeSettings?.admin_whatsapp_number);
     invoiceView.hidden = false;
     invoiceState.hidden = true;
     document.getElementById('downloadInvoicePdf').addEventListener('click', downloadInvoicePdf);
     document.getElementById('printInvoice').addEventListener('click', () => window.print());
+    if(window.location.hash){
+      requestAnimationFrame(() => document.getElementById(window.location.hash.slice(1))?.scrollIntoView());
+    }
     if(new URLSearchParams(window.location.search).get('print') === '1'){
       setTimeout(() => window.print(),500);
     }
