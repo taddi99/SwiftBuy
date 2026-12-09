@@ -870,12 +870,10 @@ function invoiceMarkup(invoice){
 function showInvoice(invoice){
   prepareStandardModal();
   $('#modalTitle').textContent = 'Order confirmed';
-  const invoiceUrl = window.location.protocol === 'file:'
-    ? new URL(`invoice.html?order_id=${Number(invoice.id)}`,window.location.href).href
-    : `${window.location.origin}/invoice?order_id=${Number(invoice.id)}`;
+  const invoiceUrl = window.buildOrderInvoiceUrl(invoice);
   const whatsappText = window.buildInvoiceWhatsAppMessage(invoice,invoice.items,invoiceUrl,money);
   const whatsappUrl = window.buildWhatsAppUrl(window.SWIFTBUY_CONFIG?.whatsapp,whatsappText);
-  $('#modalBody').innerHTML = `${invoiceMarkup(invoice)}<div class="invoice-actions"><button class="checkout-button" onclick="downloadInvoice()">Download / Print invoice</button><a class="checkout-button" href="invoice.html?order_id=${Number(invoice.id)}" target="_blank" rel="noopener noreferrer">View full invoice</a>${whatsappUrl ? `<a class="checkout-button whatsapp-button" href="${whatsappUrl}" target="_blank" rel="noopener noreferrer">Send Invoice via WhatsApp</a>` : '<button class="checkout-button" type="button" disabled title="WhatsApp number is unavailable">Send Invoice via WhatsApp</button>'}</div><button class="footer-account" onclick="closeModal();closeCart()">Continue shopping</button>`;
+  $('#modalBody').innerHTML = `${invoiceMarkup(invoice)}<div class="invoice-actions"><button class="checkout-button" onclick="downloadInvoice()">Download / Print invoice</button><a class="checkout-button" href="${escapeHtml(invoiceUrl)}#invoice" target="_blank" rel="noopener noreferrer">View full invoice</a>${whatsappUrl ? `<a class="checkout-button whatsapp-button" href="${whatsappUrl}" target="_blank" rel="noopener noreferrer">Send Invoice via WhatsApp</a>` : '<button class="checkout-button" type="button" disabled title="WhatsApp number is unavailable">Send Invoice via WhatsApp</button>'}</div><button class="footer-account" onclick="closeModal();closeCart()">Continue shopping</button>`;
   $('#modal').classList.add('show');
 }
 function downloadInvoice(){

@@ -804,12 +804,12 @@ async function saveStorefrontSettings(event){
   const message = document.getElementById('storefrontMessage');
   const settings = Object.fromEntries(Object.keys(DEFAULT_STOREFRONT_SETTINGS).map(key => [key,storefrontForm.elements[key].value.trim()]));
   button.disabled = true;
-  message.textContent = 'Saving homepage banner…';
+  message.textContent = 'Saving storefront settings…';
   try{
     const savedSettings = await dbAdminSaveStorefrontSettings(settings);
     Object.keys(DEFAULT_STOREFRONT_SETTINGS).forEach(key => { storefrontForm.elements[key].value = savedSettings[key]; });
     renderBannerPreview();
-    message.textContent = 'Homepage banner saved.';
+    message.textContent = 'Storefront settings saved.';
   }catch(error){
     console.error('Could not save homepage banner settings:',error);
     message.textContent = 'Could not save homepage banner settings: ' + error.message;
