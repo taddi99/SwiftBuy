@@ -12,6 +12,7 @@ let customerOrdersLoading = false;
 let customerOrdersError = '';
 let customerOrderStatusFilter = 'all';
 let accountProfileSnapshot = null;
+let activeQuickViewOrderId = null;
 let storefrontSettings = {...DEFAULT_STOREFRONT_SETTINGS};
 let reviewSummaries = new Map();
 let reviewSummariesReady = true;
@@ -469,7 +470,7 @@ function accountMarkup(profile,avatarUrl){
       <form class="profile-photo-form" onsubmit="uploadProfilePhoto(event)"><label for="profilePhoto">Profile picture</label><input id="profilePhoto" name="photo" type="file" accept="image/*" required><p class="form-message" id="profilePhotoMessage" role="status"></p><button class="checkout-button" type="submit">Save picture</button></form>
     </section>
     <section class="account-tab-panel" role="tabpanel" data-account-panel="orders" hidden>
-      <div class="my-orders-toolbar">
+      <div class="my-orders-toolbar" id="myOrdersToolbar">
         <input id="myOrdersSearch" type="search" placeholder="Search order number or product" aria-label="Search my orders">
         <div class="admin-filter-buttons" role="group" aria-label="Filter my orders">
           <button class="admin-filter-button active" type="button" data-my-order-filter="all">All</button>
@@ -480,6 +481,7 @@ function accountMarkup(profile,avatarUrl){
       </div>
       <p class="my-orders-message" id="myOrdersMessage" role="status" aria-live="polite">Your orders will appear here.</p>
       <div class="my-orders-list" id="myOrdersList"></div>
+      <div class="customer-order-quick-view" id="customerOrderQuickView" hidden></div>
     </section>
     <section class="account-tab-panel" role="tabpanel" data-account-panel="addresses" hidden>
       <h2>My Addresses</h2>
@@ -533,7 +535,15 @@ function customerOrderDate(value){
 function renderCustomerOrders(){
   const message = document.getElementById('myOrdersMessage');
   const list = document.getElementById('myOrdersList');
-  if(!message || !list) return;
+  const quickView = document.getElementById('customerOrderQuickView');
+  const toolbar = document.getElementById('myOrdersToolbar');
+  if(!message || !list || !quickView || !toolbar) return;
+  if(activeQuickViewOrderId && renderCustomerQuickView()) return;
+  activeQuickViewOrderId = null;
+  quickView.hidden = true;
+  toolbar.hidden = false;
+  message.hidden = false;
+  list.hidden = false;
   if(customerOrdersLoading){
     message.textContent = 'Loading your orders…';
     list.innerHTML = '';
@@ -572,10 +582,10 @@ function renderCustomerOrders(){
     const firstImage = firstImageItem?.product_image_url;
     const normalizedStatus = String(order.status || 'pending').toLowerCase().replace(/[^a-z0-9-]/g,'');
     const invoiceUrl = window.buildOrderInvoiceUrl(order);
-    return `<article class="my-order-card">
+    return `<article class="my-order-card" data-my-order-card="${escapeHtml(order.id)}" aria-label="Tap to quick view order ${escapeHtml(order.order_number)}">
       ${firstImage ? `<img class="my-order-image" src="${escapeHtml(firstImage)}" alt="${escapeHtml(firstImageItem.product_name || 'Order item')}" loading="lazy">` : '<div class="my-order-image my-order-image-empty" aria-hidden="true">SB</div>'}
       <div class="my-order-details">
-        <div class="my-order-heading"><h3>${escapeHtml(order.order_number)}</h3><span class="my-order-status status-${normalizedStatus}">${escapeHtml(String(order.status || 'Pending').replace(/_/g,' ').replace(/\b\w/g,char => char.toUpperCase()))}</span></div>
+        <div class="my-order-heading"><h3><button class="my-order-quick-trigger" type="button" data-my-order-quick-view="${escapeHtml(order.id)}" aria-label="Quick view order ${escapeHtml(order.order_number)}">${escapeHtml(order.order_number)}</button></h3><span class="my-order-status status-${normalizedStatus}">${escapeHtml(String(order.status || 'Pending').replace(/_/g,' ').replace(/\b\w/g,char => char.toUpperCase()))}</span></div>
         <p class="my-order-meta">${customerOrderDate(order.created_at)} · ${itemCount} ${itemCount === 1 ? 'item' : 'items'}</p>
         <p class="my-order-items">${itemSummary || 'No item details available'}</p>
         <p class="my-order-meta">Payment: ${escapeHtml(order.payment_method || '—')}</p>
@@ -583,6 +593,51 @@ function renderCustomerOrders(){
       </div>
     </article>`;
   }).join('');
+}
+
+function renderCustomerQuickView(){
+  const panel = document.getElementById('customerOrderQuickView');
+  const toolbar = document.getElementById('myOrdersToolbar');
+  const message = document.getElementById('myOrdersMessage');
+  const list = document.getElementById('myOrdersList');
+  const order = customerOrders.find(row => String(row.id) === String(activeQuickViewOrderId));
+  if(!panel || !toolbar || !message || !list || !order) return false;
+  const invoiceUrl = window.buildOrderInvoiceUrl(order);
+  const status = String(order.status || 'pending');
+  const normalizedStatus = status.toLowerCase().replace(/[^a-z0-9-]/g,'');
+  const itemRows = (order.items || []).map(item => {
+    const quantity = Number(item.qty) || 0;
+    const price = Number(item.unit_price) || 0;
+    return `<li class="customer-order-quick-item">
+      ${item.product_image_url
+        ? `<img src="${escapeHtml(item.product_image_url)}" alt="" loading="lazy">`
+        : '<span class="customer-order-quick-placeholder" aria-hidden="true">SB</span>'}
+      <span class="customer-order-quick-item-name">${escapeHtml(item.product_name)} ×${quantity}</span>
+      <strong>${money(price*quantity)}</strong>
+    </li>`;
+  }).join('');
+  toolbar.hidden = true;
+  message.hidden = true;
+  list.hidden = true;
+  panel.hidden = false;
+  panel.innerHTML = `<button class="secondary-button customer-order-back" type="button" data-my-order-back>← Back to My Orders</button>
+    <div class="customer-order-quick-heading"><div><p class="my-order-meta">${customerOrderDate(order.created_at)}</p><h3>${escapeHtml(order.order_number)}</h3></div><span class="my-order-status status-${normalizedStatus}">${escapeHtml(status.replace(/_/g,' ').replace(/\b\w/g,char => char.toUpperCase()))}</span></div>
+    <ul class="customer-order-quick-items">${itemRows || '<li class="my-order-meta">No item details available.</li>'}</ul>
+    <div class="customer-order-quick-info"><p><b>Payment</b><span>${escapeHtml(order.payment_method || '—')}</span></p><p><b>Delivery address</b><span>${escapeHtml([order.address,order.city].filter(Boolean).join(', ') || '—')}</span></p><p><b>Phone</b><span>${escapeHtml(order.phone || '—')}</span></p></div>
+    <div class="customer-order-quick-total"><span>Total</span><strong>${money(order.total)}</strong></div>
+    <div class="customer-order-quick-actions"><a class="secondary-button" href="${escapeHtml(invoiceUrl)}#invoice" target="_blank" rel="noopener noreferrer">View Invoice</a><a class="checkout-button" href="${escapeHtml(invoiceUrl)}#order-details" target="_blank" rel="noopener noreferrer">View Order</a></div>`;
+  return true;
+}
+
+function openCustomerOrderQuickView(orderId){
+  if(!customerOrders.some(order => String(order.id) === String(orderId))) return;
+  activeQuickViewOrderId = String(orderId);
+  renderCustomerOrders();
+}
+
+function closeCustomerOrderQuickView(){
+  activeQuickViewOrderId = null;
+  renderCustomerOrders();
 }
 
 async function loadCustomerOrders(){
@@ -988,7 +1043,13 @@ $('#sortFilter').addEventListener('change', render);
 document.addEventListener('click',event => {
   const accountTab = event.target.closest('[data-account-tab]');
   const orderFilter = event.target.closest('[data-my-order-filter]');
+  const quickViewButton = event.target.closest('[data-my-order-quick-view]');
+  const orderCard = event.target.closest('[data-my-order-card]');
+  const quickViewBack = event.target.closest('[data-my-order-back]');
   if(accountTab) setAccountTab(accountTab.dataset.accountTab);
+  if(quickViewBack) closeCustomerOrderQuickView();
+  else if(quickViewButton) openCustomerOrderQuickView(quickViewButton.dataset.myOrderQuickView);
+  else if(orderCard && !event.target.closest('a,button')) openCustomerOrderQuickView(orderCard.dataset.myOrderCard);
   if(orderFilter){
     customerOrderStatusFilter = orderFilter.dataset.myOrderFilter;
     document.querySelectorAll('[data-my-order-filter]').forEach(button =>
