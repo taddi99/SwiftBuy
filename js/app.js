@@ -547,11 +547,12 @@ function renderCustomerOrders(){
     const items = order.items || [];
     const itemCount = items.reduce((count,item) => count + (Number(item.qty)||0),0);
     const itemSummary = items.map(item => `${escapeHtml(item.product_name)} ×${Number(item.qty)||0}`).join(', ');
-    const firstImage = items.find(item => item.product_image_url)?.product_image_url;
+    const firstImageItem = items.find(item => item.product_image_url);
+    const firstImage = firstImageItem?.product_image_url;
     const normalizedStatus = String(order.status || 'pending').toLowerCase().replace(/[^a-z0-9-]/g,'');
     const invoiceUrl = window.buildOrderInvoiceUrl(order);
     return `<article class="my-order-card">
-      ${firstImage ? `<img class="my-order-image" src="${escapeHtml(firstImage)}" alt="${escapeHtml(items[0]?.product_name || 'Order item')}" loading="lazy">` : '<div class="my-order-image my-order-image-empty" aria-hidden="true">SB</div>'}
+      ${firstImage ? `<img class="my-order-image" src="${escapeHtml(firstImage)}" alt="${escapeHtml(firstImageItem.product_name || 'Order item')}" loading="lazy">` : '<div class="my-order-image my-order-image-empty" aria-hidden="true">SB</div>'}
       <div class="my-order-details">
         <div class="my-order-heading"><h3>${escapeHtml(order.order_number)}</h3><span class="my-order-status status-${normalizedStatus}">${escapeHtml(String(order.status || 'Pending').replace(/_/g,' '))}</span></div>
         <p class="my-order-meta">${customerOrderDate(order.created_at)} · ${itemCount} ${itemCount === 1 ? 'item' : 'items'}</p>
@@ -962,6 +963,21 @@ $('#priceFilter').addEventListener('input', event => {
   render();
 });
 $('#sortFilter').addEventListener('change', render);
+document.addEventListener('click',event => {
+  const accountTab = event.target.closest('[data-account-tab]');
+  const orderFilter = event.target.closest('[data-my-order-filter]');
+  if(accountTab) setAccountTab(accountTab.dataset.accountTab);
+  if(orderFilter){
+    customerOrderStatusFilter = orderFilter.dataset.myOrderFilter;
+    document.querySelectorAll('[data-my-order-filter]').forEach(button =>
+      button.classList.toggle('active',button === orderFilter)
+    );
+    renderCustomerOrders();
+  }
+});
+document.addEventListener('input',event => {
+  if(event.target.id === 'myOrdersSearch') renderCustomerOrders();
+});
 document.addEventListener('keydown', event => { if(event.key === 'Escape'){ closeModal(); closeCart(); } });
 
 (async()=>{

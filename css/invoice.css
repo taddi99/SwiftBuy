@@ -60,6 +60,15 @@ a{color:inherit}
 .invoice-button:hover{background:#302923}
 .invoice-button:disabled{opacity:.6;cursor:wait}
 .invoice-feedback{min-height:20px;margin:10px 0 0;text-align:center;color:var(--muted);font-size:13px}
+.order-timeline{margin-top:28px;padding-top:20px;border-top:1px solid var(--line)}
+.order-timeline h2{margin:0 0 16px;font-size:17px}
+.order-timeline ol{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:0;padding:0;list-style:none}
+.timeline-step{display:flex;align-items:flex-start;gap:9px;color:var(--muted);font-size:13px}
+.timeline-marker{width:13px;height:13px;flex:0 0 13px;margin-top:2px;border:2px solid #d5cabc;border-radius:50%;background:#fff}
+.timeline-step.complete .timeline-marker{border-color:#b9975b;background:#b9975b}
+.timeline-step.current{color:var(--ink)}
+.timeline-step small{display:block;margin-top:4px;color:var(--muted);font-size:11px}
+.timeline-cancelled{margin:12px 0 0;color:#7a2e2a;font-weight:750}
 [hidden]{display:none!important}
 @media(max-width:680px){
   .invoice-page-header{padding:18px 16px 4px}
@@ -76,13 +85,17 @@ a{color:inherit}
   .invoice-footer{flex-direction:column}
   .invoice-actions{display:grid;grid-template-columns:1fr}
   .invoice-button{width:100%}
+  .order-timeline ol{grid-template-columns:1fr 1fr}
 }
 @media print{
   @page{size:A4;margin:12mm}
-  body{background:#fff8ec!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  body{background:#fff!important;color:#000!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
   .invoice-page-header,.invoice-actions,.invoice-feedback,.invoice-state{display:none!important}
   .invoice-page{max-width:none;margin:0;padding:0}
-  .invoice-document{padding:0;border:0;border-radius:0;box-shadow:none}
+  .invoice-document{padding:0;border:0;border-radius:0;background:#fff;color:#000;box-shadow:none}
+  .brand-details,.address-card p,.total-row,.invoice-footer,.timeline-step,.timeline-step small{color:#000}
+  .address-card,.totals-box,.invoice-table th{background:#fff;color:#000}
+  .address-card,.totals-box,.invoice-table th,.invoice-table td,.invoice-header,.invoice-footer{border-color:#aaa}
   .address-card,.totals-box{break-inside:avoid}
   .invoice-table tr{break-inside:avoid}
 }

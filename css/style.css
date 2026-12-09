@@ -123,6 +123,45 @@ a{color:inherit;text-decoration:none}
 .profile-photo-form label{font-size:13px;font-weight:700}
 .profile-photo-form input{font-size:13px}
 .profile-photo-form .form-message{min-height:16px;margin:0;color:#a52a1c;font-size:12px}
+.auth-panel .account-tabs{display:flex;gap:6px;margin:20px 0 16px;padding-bottom:7px;border-bottom:1px solid #e8ddcf}
+.account-tab{flex:1;min-height:38px;padding:7px 8px;border:0;border-bottom:2px solid transparent;background:transparent;color:#756d63;font-size:13px;font-weight:750}
+.account-tab.active{border-bottom-color:#b9975b;color:#1a1512}
+.account-tab:focus-visible,.my-orders-toolbar input:focus-visible{outline:2px solid #b9975b;outline-offset:2px}
+.account-tab-panel[hidden]{display:none}
+.account-tab-panel>h2{margin:0 0 12px;font-size:20px}
+.account-actions{display:grid;gap:8px;margin-top:14px}
+.account-actions .footer-account{margin:0}
+.my-orders-toolbar{display:grid;gap:10px}
+.my-orders-toolbar input{width:100%;min-height:42px;padding:9px 12px;border:1px solid #e6dbcf;border-radius:10px;background:#fffcf5;color:#1a1512}
+.my-orders-toolbar .admin-filter-buttons{flex-wrap:nowrap;overflow-x:auto;padding-bottom:3px}
+.my-orders-toolbar .admin-filter-button{flex:0 0 auto;background:#fffcf5}
+.my-orders-toolbar .admin-filter-button.active{background:#1a1512;color:#fff}
+.my-orders-message{margin:10px 0;color:#756d63;font-size:12px}
+.my-orders-list{display:grid;gap:10px}
+.my-order-card{display:grid;grid-template-columns:78px minmax(0,1fr);gap:13px;padding:13px;border:1px solid #e8ddcf;border-radius:14px;background:#fffcf5}
+.my-order-image{width:78px;height:78px;object-fit:cover;border-radius:10px;background:#f3ead8}
+.my-order-image-empty{display:grid;place-items:center;color:#8a6d2b;font-weight:850}
+.my-order-details{min-width:0}
+.my-order-heading,.my-order-bottom{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.my-order-heading h3{min-width:0;margin:0;font-size:14px;overflow-wrap:anywhere}
+.my-order-status{flex:0 0 auto;padding:5px 9px;border-radius:999px;background:#eae6df;color:#1a1512;font-size:10px;font-weight:750;text-transform:capitalize}
+.my-order-status.status-pending{background:#f3ead8;color:#8a6d2b}
+.my-order-status.status-delivered{background:#e9efe6;color:#2e5339}
+.my-order-status.status-cancelled{background:#f3e3e0;color:#7a2e2a}
+.my-order-status.status-processing,.my-order-status.status-paid,.my-order-status.status-confirmed,.my-order-status.status-shipped{background:#eae6df;color:#1a1512}
+.my-order-meta{margin:5px 0;color:#756d63;font-size:11px}
+.my-order-items{margin:6px 0;color:#1a1512;font-size:12px;line-height:1.45;overflow-wrap:anywhere}
+.my-order-bottom{margin-top:8px}
+.my-order-bottom>strong{font-size:15px;white-space:nowrap}
+.my-order-actions{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:6px}
+.my-order-actions .checkout-button,.my-order-actions .secondary-button{display:inline-flex;min-height:34px;align-items:center;justify-content:center;padding:0 10px;border:1px solid #1a1512;border-radius:9px;font-size:11px;font-weight:750;text-decoration:none}
+.my-order-actions .secondary-button{background:#fffcf5;color:#1a1512}
+.my-order-actions .checkout-button{background:#1a1512;color:#fff}
+.my-orders-empty{padding:24px 12px;text-align:center;color:#756d63}
+.my-orders-empty .checkout-button{margin-top:8px}
+.saved-address-card{padding:15px;border:1px solid #e8ddcf;border-radius:12px;background:#fffcf5}
+.saved-address-card h3{margin:0 0 8px;font-size:14px}
+.saved-address-card p{margin:4px 0;color:#756d63;font-size:13px;overflow-wrap:anywhere}
 .admin-page{min-height:100vh;background:#fff8ec}
 .admin-header{padding:18px 0;background:#fff;border-bottom:1px solid #eee4d8}
 .admin-header-inner{display:flex;align-items:center;justify-content:space-between;gap:16px}
@@ -207,6 +246,11 @@ a{color:inherit;text-decoration:none}
   .auth-panel{padding:42px 28px 28px}
   .auth-panel h1{font-size:32px}
   .auth-subtitle{margin-bottom:19px}
+  .auth-panel .account-tabs{margin-top:16px}
+  .my-order-card{grid-template-columns:58px minmax(0,1fr);gap:9px;padding:10px}
+  .my-order-image{width:58px;height:58px}
+  .my-order-bottom{align-items:flex-start;flex-direction:column}
+  .my-order-actions{justify-content:flex-start}
 }
 @media(max-width:650px){.page-width{width:min(100% - 28px,480px)}.nav-main{min-height:65px;flex-wrap:wrap;gap:10px;padding-block:10px}.logo{font-size:23px}.logo-mark{width:32px;height:32px}.search{order:3;flex:1 0 100%;max-width:none;height:39px}.nav-actions{gap:6px;flex-wrap:wrap;max-width:100%;justify-content:flex-end}.action-button,.bag-button{height:34px;padding:0 10px;font-size:12px}.account-button{width:34px;height:34px}.header-admin-link{min-height:28px;padding:0 8px;font-size:10px}.category-nav{gap:3px;overflow-x:auto;min-height:42px}.category-link{flex:0 0 auto;padding:0 12px;font-size:12px}.hero{grid-template-columns:1fr;gap:22px;margin-top:14px;padding:28px 20px;border-radius:22px}.hero h1{font-size:clamp(36px,10vw,48px)}.hero-copy>p{font-size:14px}.desktop-break{display:none}.hero-notes{flex-wrap:wrap;gap:8px 14px}.featured-deal{min-height:0}.benefits{gap:7px;margin-bottom:27px}.benefits>div{min-height:68px;font-size:11px}.section-heading h2{font-size:27px}.filters{gap:10px}.price-control{width:100%;gap:10px;font-size:11px}.price-control input{flex:1}.count-label{white-space:nowrap;font-size:11px}.grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.card-visual{height:140px}.card-body{padding:11px}.card-title{font-size:13px}.card-price{font-size:17px}.card-old{font-size:11px}.quick-view{font-size:10px}.site-footer{padding:25px 14px}}
 @media(max-width:390px){.page-width{width:calc(100% - 20px)}.action-button{padding:0 8px}.hero-actions{align-items:flex-start;flex-direction:column}.card-visual{height:125px}.card-body{padding:9px}.card-title{font-size:12px}.benefits>div{font-size:10px}}

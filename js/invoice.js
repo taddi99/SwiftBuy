@@ -27,7 +27,7 @@ function setInvoiceState(message, type=''){
 
 function invoiceNotFound(){
   invoiceState.className = 'invoice-state error';
-  invoiceState.innerHTML = 'Invoice not found.<br><a href="index.html">Return to SwiftBuy</a>';
+  invoiceState.innerHTML = 'Order not found.<br><a href="index.html">Return to SwiftBuy</a>';
   invoiceState.hidden = false;
   invoiceView.hidden = true;
 }
