@@ -67,6 +67,7 @@ function invoiceMarkup(order, items, payments, isAdmin, statusHistory, adminWhat
   const rawStatus = String(order.status || 'pending').toLowerCase();
   const currentStatus = ['processing','paid'].includes(rawStatus) ? 'confirmed' : rawStatus;
   const currentIndex = timeline.findIndex(step => step.status === currentStatus);
+  const cancelledEvent = (statusHistory || []).find(entry => entry.status === 'cancelled');
   const timelineMarkup = timeline.map((step,index) => {
     const event = (statusHistory || []).find(entry => entry.status === step.status ||
       (step.status === 'confirmed' && ['processing','paid'].includes(entry.status)));
@@ -142,7 +143,7 @@ function invoiceMarkup(order, items, payments, isAdmin, statusHistory, adminWhat
     <section class="order-timeline" id="order-details" aria-label="Order status timeline">
       <h2>Order status</h2>
       <ol>${timelineMarkup}</ol>
-      ${currentStatus === 'cancelled' ? '<p class="timeline-cancelled">Order cancelled</p>' : ''}
+      ${currentStatus === 'cancelled' ? `<p class="timeline-cancelled">Order cancelled${cancelledEvent?.changed_at ? ` · ${invoiceEscape(invoiceShortDate(cancelledEvent.changed_at))}` : ''}</p>` : ''}
     </section>
 
     <footer class="invoice-footer">

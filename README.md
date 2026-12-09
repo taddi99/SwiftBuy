@@ -62,7 +62,7 @@ Set `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` in the
 | fake order number | `orders` + `order_items` rows with invoice numbers and payment records |
 | no login | Supabase Auth (email/password) with required E.164 phone and profile |
 
-Checkout requires an authenticated customer. Logged-in users get their cart/wishlist saved across devices. The account modal includes **My Orders**, with owner-scoped order history, search and status filters; invoice/order links remain available at `/orders/<order-number>`. Invoice pages check ownership (or store-admin access) before showing order data and include PDF, print, and WhatsApp actions.
+Checkout requires an authenticated customer. Logged-in users get their cart/wishlist saved across devices. The account modal includes **My Profile**, **My Orders**, and **My Addresses**; order history is owner-scoped, searchable, and filterable. Addresses are shown from the customer profile and past orders. Invoice/order links remain available at `/orders/<order-number>`. Invoice pages check ownership (or store-admin access) before showing order data and include PDF, print, and WhatsApp actions.
 
 Admins can download the currently filtered orders and the full product catalogue as Excel-compatible CSV files from their respective dashboard tabs. Store admins can update the storefront banner text and colors in the **Storefront** tab, with a matching live preview.
 

@@ -575,7 +575,7 @@ function renderCustomerOrders(){
     return `<article class="my-order-card">
       ${firstImage ? `<img class="my-order-image" src="${escapeHtml(firstImage)}" alt="${escapeHtml(firstImageItem.product_name || 'Order item')}" loading="lazy">` : '<div class="my-order-image my-order-image-empty" aria-hidden="true">SB</div>'}
       <div class="my-order-details">
-        <div class="my-order-heading"><h3>${escapeHtml(order.order_number)}</h3><span class="my-order-status status-${normalizedStatus}">${escapeHtml(String(order.status || 'Pending').replace(/_/g,' '))}</span></div>
+        <div class="my-order-heading"><h3>${escapeHtml(order.order_number)}</h3><span class="my-order-status status-${normalizedStatus}">${escapeHtml(String(order.status || 'Pending').replace(/_/g,' ').replace(/\b\w/g,char => char.toUpperCase()))}</span></div>
         <p class="my-order-meta">${customerOrderDate(order.created_at)} · ${itemCount} ${itemCount === 1 ? 'item' : 'items'}</p>
         <p class="my-order-items">${itemSummary || 'No item details available'}</p>
         <p class="my-order-meta">Payment: ${escapeHtml(order.payment_method || '—')}</p>
