@@ -771,7 +771,7 @@ function closeCustomerInvoice(){
   customerInvoiceReturnFocus = null;
 }
 
-function downloadCustomerInvoicePdf(){
+async function downloadCustomerInvoicePdf(){
   const feedback = document.getElementById('customerInvoiceFeedback');
   if(typeof window.html2pdf !== 'function'){
     feedback.textContent = 'PDF export is unavailable. Use Print Invoice and choose Save as PDF.';
@@ -782,20 +782,22 @@ function downloadCustomerInvoicePdf(){
   const button = document.querySelector('[data-customer-invoice-download]');
   button.disabled = true;
   feedback.textContent = 'Preparing PDF…';
-  window.html2pdf().set({
-    margin:0.35,
-    filename:`SwiftBuy-${invoiceNumber}.pdf`,
-    image:{type:'jpeg',quality:0.98},
-    html2canvas:{scale:2,useCORS:true,backgroundColor:'#FFF8EC'},
-    jsPDF:{unit:'in',format:'a4',orientation:'portrait'},
-    pagebreak:{mode:['css','legacy']}
-  }).from(document.getElementById('customerInvoiceDocument')).save()
-    .then(() => { feedback.textContent = 'PDF downloaded.'; })
-    .catch(error => {
-      console.error('Could not generate customer invoice PDF:',error);
-      feedback.textContent = 'Could not generate the PDF. Use Print Invoice and choose Save as PDF.';
-    })
-    .finally(() => { if(button.isConnected) button.disabled = false; });
+  try{
+    await window.html2pdf().set({
+      margin:0.35,
+      filename:`SwiftBuy-${invoiceNumber}.pdf`,
+      image:{type:'jpeg',quality:0.98},
+      html2canvas:{scale:2,useCORS:true,backgroundColor:'#FFF8EC'},
+      jsPDF:{unit:'in',format:'a4',orientation:'portrait'},
+      pagebreak:{mode:['css','legacy']}
+    }).from(document.getElementById('customerInvoiceDocument')).save();
+    feedback.textContent = 'PDF downloaded.';
+  }catch(error){
+    console.error('Could not generate customer invoice PDF:',error);
+    feedback.textContent = 'Could not generate the PDF. Use Print Invoice and choose Save as PDF.';
+  }finally{
+    if(button.isConnected) button.disabled = false;
+  }
 }
 
 function confirmCustomerInvoiceWhatsApp(form){

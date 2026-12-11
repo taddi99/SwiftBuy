@@ -98,22 +98,29 @@
             <h2>SwiftBuy</h2>
             <p>Shop smarter. Faster. Better.</p>
           </div>
-          <svg class="auth-illustration" viewBox="0 0 300 190" role="img" aria-label="Shopping bag, parcels, and cart" fill="none" stroke="#1a1512" stroke-width="5" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M25 67h99l10 96H15l10-96Z"/>
-            <path d="M48 68V47a27 27 0 0 1 54 0v21"/>
-            <path d="m80 103 3 8 8 3-8 3-3 8-3-8-8-3 8-3z"/>
-            <path d="m106 78 2.5 6 6 2.5-6 2.5-2.5 6-2.5-6-6-2.5 6-2.5z"/>
-            <path d="M134 86h97v75h-97z"/>
-            <path d="M154 86V68h57v18M171 86v28l12-8 12 8V86"/>
-            <path d="M154 132h22v13h-22zM205 132h13"/>
-            <path d="M172 161v17h57v-92"/>
-            <path d="M231 106h37l-7 35h-27l-8-35-9-24h-16"/>
-            <path d="M234 151h25"/>
-            <circle cx="238" cy="169" r="5"/>
-            <circle cx="257" cy="169" r="5"/>
-            <path d="m242 54 15 1m-5-5 5 5-5 4M267 69l8-8m-7 0h7v7"/>
-            <path d="m246 82 2 5 5 2-5 2-2 5-2-5-5-2 5-2z"/>
-            <path d="m278 91 2 5 5 2-5 2-2 5-2-5-5-2 5-2z"/>
+          <svg class="auth-illustration" viewBox="0 0 360 200" role="img" aria-label="Shopping bag, parcel and cart" fill="none" stroke="#1A1512" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round">
+            <!-- BAG : x 12 to 102 -->
+            <path d="M14 82h86l9 82H5l9-82Z"/>
+            <path d="M34 82V62a23 23 0 0 1 46 0v20"/>
+            <path d="M36 104h14M36 118h10"/>
+            <!-- DOTTED ARROW BAG -> PARCEL -->
+            <path d="M118 86c14-12 26-12 34-4" stroke-dasharray="3 5"/>
+            <path d="M148 79l8 1-4 7"/>
+            <!-- PARCEL : x 138 to 222 -->
+            <path d="M142 92h76v66h-76z"/>
+            <path d="M142 92l38-14 38 14M180 78v14"/>
+            <path d="M180 92v22l10-7 10 7V92"/>
+            <path d="M154 132h18M154 144h12"/>
+            <!-- DOTTED ARROW PARCEL -> CART -->
+            <path d="M234 132c12 6 20 4 28-4" stroke-dasharray="3 5"/>
+            <path d="M258 124l8 1-4 7"/>
+            <!-- CART : x 262 to 352 -->
+            <path d="M262 78h10l10 32 58 6-8 38h-54l-10-38"/>
+            <path d="M276 116h58M280 132h56"/>
+            <path d="M278 154h44"/>
+            <circle cx="288" cy="168" r="6"/><circle cx="318" cy="168" r="6"/>
+            <!-- DOTS -->
+            <circle cx="18" cy="58" r="3"/><circle cx="122" cy="48" r="2"/><circle cx="206" cy="52" r="2.5"/><circle cx="252" cy="60" r="2"/><circle cx="346" cy="56" r="3"/><circle cx="118" cy="148" r="2.5"/><circle cx="338" cy="142" r="2"/>
           </svg>
           <p class="auth-brand-footer">Your trusted store for everyday essentials <span aria-hidden="true">•</span> Fast delivery <span aria-hidden="true">•</span> Secure checkout</p>
         </section>
@@ -130,7 +137,7 @@
   </div>
 
   <div class="customer-invoice-overlay" id="customerInvoiceModal" hidden aria-hidden="true">
-    <section class="customer-invoice-dialog" role="dialog" aria-modal="true" aria-labelledby="customerInvoiceDialogTitle">
+    <section class="customer-invoice-dialog" role="dialog" aria-modal="true" aria-label="Customer invoice">
       <button class="customer-invoice-close" type="button" aria-label="Close invoice" data-close-customer-invoice>×</button>
       <div id="customerInvoiceContent" aria-live="polite"></div>
     </section>
@@ -145,4 +152,3 @@
   <script src="js/app.js"></script>
 </body>
 </html>
-

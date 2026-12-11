@@ -265,7 +265,7 @@ a{color:inherit;text-decoration:none}
 .auth-brand{display:flex;flex-direction:column;align-items:flex-start;justify-content:space-between;gap:25px;padding:48px 40px 30px;border-right:1px solid #efe5d8;background:#fff8ec}
 .auth-brand-copy h2{margin:0;color:#1a1512;font-family:"DM Sans",Inter,system-ui,sans-serif;font-size:72px;font-weight:900;letter-spacing:-4px;line-height:1}
 .auth-brand-copy p{margin:14px 0 0;color:#1a1512;font-size:22px;line-height:1.35}
-.auth-illustration{display:block;width:min(290px,88%);height:205px;align-self:center}
+.auth-illustration{display:block;width:100%;max-width:360px;height:auto;aspect-ratio:360/200;align-self:center;overflow:visible}
 .auth-brand-footer{margin:0;color:#1a1512;font-size:11px;line-height:1.6}
 .auth-panel{position:relative;display:flex;flex-direction:column;justify-content:center;padding:48px 52px 38px;background:#fff8ec}
 .auth-close{position:absolute;top:20px;right:20px}
@@ -311,7 +311,7 @@ a{color:inherit;text-decoration:none}
   .auth-brand{min-height:265px;gap:15px;padding:24px 28px 18px;border-right:0;border-bottom:1px solid #efe5d8}
   .auth-brand-copy h2{font-size:48px;letter-spacing:-2.5px}
   .auth-brand-copy p{margin-top:7px;font-size:18px}
-  .auth-illustration{width:190px;height:105px}
+  .auth-illustration{width:100%;max-width:300px;height:auto}
   .auth-brand-footer{font-size:10px}
   .auth-panel{padding:42px 28px 28px}
   .auth-panel h1{font-size:32px}
@@ -476,7 +476,6 @@ a{color:inherit;text-decoration:none}
 .product-admin-form .check-row input{width:17px;min-height:17px;margin:0;accent-color:#ff4a24}
 .admin-form-actions{display:flex;gap:9px}
 .admin-invoice .invoice-totals{max-width:340px}
-
 .product-reviews{margin-top:24px;padding-top:20px;border-top:1px solid #e8dccb}
 .reviews-heading{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-bottom:16px}
 .reviews-heading h3{margin:0 0 3px;font-family:"Playfair Display",Georgia,serif;font-size:21px}
@@ -533,7 +532,6 @@ a{color:inherit;text-decoration:none}
 .review-reply-form .review-reply-actions{display:flex;gap:6px}
 .review-empty{display:grid;justify-items:center;gap:10px;padding:12px}
 .review-reply{margin-top:5px;color:#554d45;font-size:11px;white-space:normal}
-
 @media(max-width:900px){
   .admin-stats{grid-template-columns:repeat(3,minmax(0,1fr))}
 }
@@ -578,10 +576,9 @@ a{color:inherit;text-decoration:none}
   .header-user{max-width:54px}
   .header-logout{padding:0 6px}
 }
-
 .admin-page{background:#FFF8EC;color:#1A1512}
 .admin-page .admin-header{background:#FFFCF5;border-color:#E8DDC7}
-.admin-page .logo-mark{background:#1A1512;color:#FFFFFF}
+.admin-page .admin-header .logo-mark{background:#1A1512;color:#FFFFFF}
 .admin-page .admin-main h1,.admin-page .admin-main h2,.admin-page .admin-main h3{color:#1A1512}
 .admin-page .admin-subtitle,.admin-page .admin-help,.admin-page .admin-status,.admin-page .admin-stat span,
 .admin-page .table-scroll th,.admin-page .table-scroll td small,.admin-page .table-empty,.admin-page .muted,
